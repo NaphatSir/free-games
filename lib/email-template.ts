@@ -1,0 +1,117 @@
+// หน้าตาอีเมลแจ้งเตือน (HTML + ข้อความล้วน)
+import { formatDeadline } from "@/lib/format";
+import { getStore, TYPE_LABELS, type GiveawayType } from "@/lib/stores";
+
+export interface EmailItem {
+  title: string;
+  store: string;
+  type: string;
+  worth: string | null;
+  image: string | null;
+  url: string;
+  endsAt: Date | null;
+  sources: string[];
+}
+
+export interface DigestInput {
+  items: EmailItem[];
+  siteUrl: string;
+  unsubscribeUrl: string;
+}
+
+export interface RenderedEmail {
+  subject: string;
+  html: string;
+  text: string;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function safeUrl(url: string): string {
+  return /^https?:\/\//i.test(url) ? url : "#";
+}
+
+export function renderDigest({ items, siteUrl, unsubscribeUrl }: DigestInput): RenderedEmail {
+  const first = items[0];
+  const subject =
+    items.length === 1
+      ? `เกมฟรีใหม่: ${first.title}`
+      : `เกมฟรีใหม่ ${items.length} รายการ: ${first.title} และอื่น ๆ`;
+
+  const settingsUrl = `${siteUrl}/settings`;
+
+  const lines = items.map((item) => {
+    const store = getStore(item.store)?.name ?? item.store;
+    const deadline = formatDeadline(item.endsAt, item.sources);
+    return [
+      `• ${item.title} (${store} / ${TYPE_LABELS[item.type as GiveawayType] ?? item.type})`,
+      item.worth ? `  ราคาเดิม ${item.worth}` : null,
+      deadline ? `  รับได้ถึง ${deadline}` : null,
+      `  ไปรับเกม: ${item.url}`,
+      `  วิธีรับ: ${siteUrl}/guide#${item.store}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  });
+
+  const text = [
+    "มีของแจกฟรีใหม่ตามร้านที่คุณเลือกไว้",
+    "",
+    ...lines,
+    "",
+    `ดูทั้งหมด: ${siteUrl}`,
+    `เปลี่ยนร้าน / ประเภทที่แจ้งเตือน: ${settingsUrl}`,
+    `ยกเลิกรับอีเมล: ${unsubscribeUrl}`,
+  ].join("\n");
+
+  const cards = items
+    .map((item) => {
+      const store = getStore(item.store)?.name ?? item.store;
+      const deadline = formatDeadline(item.endsAt, item.sources);
+      const image = item.image
+        ? `<img src="${escapeHtml(safeUrl(item.image))}" alt="" width="560" style="display:block;width:100%;max-width:560px;border-radius:8px 8px 0 0" />`
+        : "";
+      return `
+<tr><td style="padding:0 0 20px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#18181b;border-radius:8px">
+    <tr><td>${image}</td></tr>
+    <tr><td style="padding:16px">
+      <div style="font-size:12px;color:#a1a1aa">${escapeHtml(store)} · ${escapeHtml(TYPE_LABELS[item.type as GiveawayType] ?? item.type)}</div>
+      <div style="font-size:18px;font-weight:bold;color:#fafafa;margin:4px 0 8px">${escapeHtml(item.title)}</div>
+      ${item.worth ? `<div style="font-size:14px;color:#a1a1aa">ราคาเดิม <s>${escapeHtml(item.worth)}</s> → <b style="color:#4ade80">ฟรี</b></div>` : ""}
+      ${deadline ? `<div style="font-size:14px;color:#fbbf24;margin-top:4px">รับได้ถึง ${escapeHtml(deadline)}</div>` : ""}
+      <div style="margin-top:14px">
+        <a href="${escapeHtml(safeUrl(item.url))}" style="display:inline-block;background:#22c55e;color:#052e16;font-weight:bold;text-decoration:none;padding:10px 18px;border-radius:6px">ไปรับเกม</a>
+        <a href="${escapeHtml(`${siteUrl}/guide#${item.store}`)}" style="display:inline-block;color:#a1a1aa;text-decoration:underline;padding:10px 12px">วิธีรับ</a>
+      </div>
+    </td></tr>
+  </table>
+</td></tr>`;
+    })
+    .join("");
+
+  const html = `<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(subject)}</title></head>
+<body style="margin:0;background:#09090b;font-family:Tahoma,Arial,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#09090b"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
+  <tr><td style="padding:0 0 16px;color:#fafafa;font-size:20px;font-weight:bold">มีของแจกฟรีใหม่ 🎮</td></tr>
+  ${cards}
+  <tr><td style="color:#71717a;font-size:12px;line-height:1.6">
+    <a href="${escapeHtml(siteUrl)}" style="color:#a1a1aa">ดูของแจกทั้งหมด</a> ·
+    <a href="${escapeHtml(settingsUrl)}" style="color:#a1a1aa">เปลี่ยนร้านที่แจ้งเตือน</a> ·
+    <a href="${escapeHtml(unsubscribeUrl)}" style="color:#a1a1aa">ยกเลิกรับอีเมล</a>
+  </td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+
+  return { subject, html, text };
+}

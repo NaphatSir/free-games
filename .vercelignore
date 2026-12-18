@@ -1,0 +1,8 @@
+# ไฟล์ที่ไม่อัปโหลดขึ้น Vercel ตอน deploy ด้วย CLI
+.env*
+!.env.example
+.data
+.next
+node_modules
+tests
+*.tsbuildinfo

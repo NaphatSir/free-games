@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "check-giveaways": {
+      "schedule": "5 * * * *",
+      "path": "/api/cron/check",
+      "requestMethod": "GET"
+    }
+  }
+}

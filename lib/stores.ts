@@ -1,0 +1,171 @@
+// รายชื่อร้านที่ติดตาม + กฎแปลง platform string ของ GamerPower + คู่มือภาษาไทย
+// จะเพิ่ม/ตัดร้าน แก้ที่ไฟล์นี้ที่เดียว (หน้าเว็บ, หน้าตั้งค่า, ตัวกรอง, อีเมล อ่านจากที่นี่ทั้งหมด)
+
+export type StoreKey =
+  | "steam"
+  | "epic"
+  | "gog"
+  | "itch"
+  | "ubisoft"
+  | "ea"
+  | "battlenet";
+
+export type GiveawayType = "game" | "loot";
+
+export interface Store {
+  key: StoreKey;
+  name: string;
+  /** ตรงกับชื่อ platform ตัวหนึ่งใน platform string ของ GamerPower เช่น "Epic Games Store" */
+  match: RegExp;
+  /** สีป้ายร้าน (Tailwind class) */
+  badge: string;
+  /** โปรแกรมที่ใช้ลงเกม */
+  client: string;
+  signupUrl: string;
+  /** ขั้นตอนรับเกม (ภาษาไทย) */
+  claimSteps: string[];
+  /** ลงเกม/เล่นยังไง (ภาษาไทย) */
+  installNote: string;
+}
+
+export const STORES: readonly Store[] = [
+  {
+    key: "steam",
+    name: "Steam",
+    match: /^steam$/i,
+    badge: "bg-sky-900 text-sky-100",
+    client: "Steam",
+    signupUrl: "https://store.steampowered.com/join",
+    claimSteps: [
+      "กดปุ่ม \"ไปรับเกม\" แล้ว login Steam",
+      "ถ้าเป็นหน้าเกมใน Steam: กด \"Add to Account\" (หรือ \"Download\" สำหรับ DLC ฟรี)",
+      "ถ้าได้เป็นโค้ด (Steam key): เปิด Steam → เพิ่มเกม → เปิดใช้งานผลิตภัณฑ์บน Steam → ใส่โค้ด",
+    ],
+    installNote: "เกมจะอยู่ใน Library ของ Steam ลงและเล่นผ่าน Steam ตามปกติ / DLC ต้องมีเกมหลักก่อน",
+  },
+  {
+    key: "epic",
+    name: "Epic Games Store",
+    match: /^epic games( store)?$/i,
+    badge: "bg-zinc-700 text-zinc-100",
+    client: "Epic Games Launcher",
+    signupUrl: "https://store.epicgames.com/",
+    claimSteps: [
+      "กดปุ่ม \"ไปรับเกม\" แล้ว login บัญชี Epic",
+      "กด \"Get\" แล้วกด \"Place Order\" (ราคา 0 บาท)",
+    ],
+    installNote: "เกมเข้า Library ทันที ลงและเล่นผ่าน Epic Games Launcher / Epic เปลี่ยนเกมฟรีทุกวันพฤหัส 23:00 น. เวลาไทย",
+  },
+  {
+    key: "gog",
+    name: "GOG",
+    match: /^gog(\.com)?$/i,
+    badge: "bg-purple-900 text-purple-100",
+    client: "GOG Galaxy (หรือโหลดไฟล์ติดตั้งตรง)",
+    signupUrl: "https://www.gog.com/",
+    claimSteps: [
+      "สมัคร/login บัญชี GOG (ฟรี)",
+      "กดปุ่ม \"ไปรับเกม\" แล้วกดรับในหน้าแจก (มักเป็นแบนเนอร์บนหน้าแรกของ GOG)",
+    ],
+    installNote: "เกม GOG ไม่มี DRM: ลงผ่าน GOG Galaxy หรือโหลดตัวติดตั้งจากหน้า Library ไปเล่นได้เลยโดยไม่ต้องเปิดโปรแกรม",
+  },
+  {
+    key: "itch",
+    name: "itch.io",
+    match: /^itch\.?io$/i,
+    badge: "bg-rose-900 text-rose-100",
+    client: "itch app (หรือโหลดไฟล์ตรง)",
+    signupUrl: "https://itch.io/register",
+    claimSteps: [
+      "สมัคร/login บัญชี itch.io (ฟรี)",
+      "กดปุ่ม \"ไปรับเกม\" แล้วกด \"Download or claim\" → \"claim\" เพื่อเก็บเข้าบัญชี",
+    ],
+    installNote: "ส่วนใหญ่เป็นไฟล์ zip หรือตัวติดตั้ง โหลดไปเล่นได้เลย หรือใช้ itch app จัดการให้",
+  },
+  {
+    key: "ubisoft",
+    name: "Ubisoft Connect",
+    match: /^ubisoft( connect)?$|^uplay$/i,
+    badge: "bg-blue-900 text-blue-100",
+    client: "Ubisoft Connect",
+    signupUrl: "https://store.ubisoft.com/",
+    claimSteps: [
+      "สมัคร/login บัญชี Ubisoft (ฟรี)",
+      "กดปุ่ม \"ไปรับเกม\" แล้วกดรับในหน้าเกม",
+    ],
+    installNote: "ต้องลงโปรแกรม Ubisoft Connect แล้วโหลดเกมจาก Library ในโปรแกรม",
+  },
+  {
+    key: "ea",
+    name: "EA app",
+    match: /^(ea( app)?|ea origin|origin)$/i,
+    badge: "bg-orange-900 text-orange-100",
+    client: "EA app",
+    signupUrl: "https://www.ea.com/",
+    claimSteps: [
+      "สมัคร/login บัญชี EA (ฟรี)",
+      "กดปุ่ม \"ไปรับเกม\" แล้วกดรับในหน้าเกม",
+    ],
+    installNote: "ต้องลงโปรแกรม EA app (เดิมชื่อ Origin) แล้วโหลดเกมจาก Library",
+  },
+  {
+    key: "battlenet",
+    name: "Battle.net",
+    match: /^battle\.?net$/i,
+    badge: "bg-cyan-900 text-cyan-100",
+    client: "Battle.net",
+    signupUrl: "https://battle.net/",
+    claimSteps: [
+      "สมัคร/login บัญชี Battle.net (ฟรี)",
+      "กดปุ่ม \"ไปรับเกม\" แล้วทำตามขั้นตอนในหน้าแจก (บางครั้งเป็นโค้ดให้ใส่ใน Battle.net)",
+    ],
+    installNote: "ต้องลงโปรแกรม Battle.net ของ Blizzard แล้วโหลดเกมจากในโปรแกรม",
+  },
+];
+
+export const STORE_KEYS: readonly StoreKey[] = STORES.map((s) => s.key);
+
+export const DEFAULT_STORES: StoreKey[] = ["steam", "epic"];
+export const DEFAULT_TYPES: GiveawayType[] = ["game"];
+
+export const TYPE_LABELS: Record<GiveawayType, string> = {
+  game: "เกมเต็ม",
+  loot: "DLC / ไอเทม",
+};
+
+export function getStore(key: string): Store | undefined {
+  return STORES.find((s) => s.key === key);
+}
+
+export function isStoreKey(value: string): value is StoreKey {
+  return (STORE_KEYS as readonly string[]).includes(value);
+}
+
+export function isGiveawayType(value: string): value is GiveawayType {
+  return value === "game" || value === "loot";
+}
+
+/**
+ * แปลง platform string ของ GamerPower เช่น "PC, Itch.io, DRM-Free" เป็นร้าน
+ * - ต้องมี "PC" (ตัดของคอนโซล/มือถือล้วน)
+ * - ต้องระบุร้านที่อยู่ใน STORES (ตัดรายการที่ระบุแค่ "PC" และร้านอื่นอย่าง IndieGala / Stove)
+ */
+export function storeFromPlatforms(platforms: string): StoreKey | null {
+  const tokens = platforms
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (!tokens.some((t) => t.toLowerCase() === "pc")) return null;
+  for (const store of STORES) {
+    if (tokens.some((t) => store.match.test(t))) return store.key;
+  }
+  return null;
+}
+
+/** คีย์สำหรับจับคู่เกมเดียวกันที่มาจากหลายแหล่ง เช่น "Skull and Bones Deluxe Edition" */
+export function titleKey(title: string): string {
+  return title
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z0-9ก-๙]+/g, "");
+}
