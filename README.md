@@ -58,12 +58,14 @@ npm run dev                  # http://localhost:3000
 ### 3. Vercel + Neon
 1. Import repo `free-games` บน Vercel (Root Directory ใช้ค่าเริ่มต้น ไม่ต้องตั้ง)
 2. Storage / Marketplace → เพิ่ม **Neon** แล้วเชื่อมกับโปรเจกต์ (Vercel ใส่ `DATABASE_URL` ให้เอง)
+   - Region เลือก **Singapore** ให้ตรงกับ `regions` (`sin1`) ใน `vercel.json` (Neon เปลี่ยน region ทีหลังไม่ได้) / ปิด Managed Better Auth กับ Realtime / Custom Prefix เว้นว่าง
 3. ใส่ Environment Variables ที่เหลือตาม `.env.example`
    - `BETTER_AUTH_URL` ไม่ต้องใส่ก็ได้ (ใช้โดเมน production ของ Vercel ให้เอง) ใส่เฉพาะตอนมีโดเมนของตัวเอง
    - `CRON_SECRET` = สุ่มใหม่ Vercel จะส่งค่านี้มากับ schedule เอง
 4. Deploy — ตอน build จะ migrate ตารางให้อัตโนมัติ
 5. schedule `check-giveaways` ใน `vercel.json` เรียก `/api/cron/check` ทุกชั่วโมง
-   - ยังไม่ได้ยืนยันว่าแพลน Hobby ยอมให้รันทุกชั่วโมงไหม ถ้า deploy แล้วไม่ผ่าน ให้ใช้ GitHub Actions (`schedule`) เรียก endpoint เดียวกันพร้อม header `Authorization: Bearer <CRON_SECRET>` แทน
+   - แพลน Hobby รันได้ถี่สุดทุก 15 นาที และรวมไม่เกิน 5,000 ครั้งต่อรอบบิล (ทุกชั่วโมง ≈ 744 ครั้ง) รอบจริงอาจช้ากว่านาทีที่ 5 ได้ถึง 15 นาที — [ลิมิตล่าสุด](https://vercel.com/docs/schedules/limits) (Schedules ยังเป็น beta ตัวเลขอาจเปลี่ยน)
+   - ถ้า schedule ใช้ไม่ได้ ให้ใช้ GitHub Actions (`schedule`) เรียก endpoint เดียวกันพร้อม header `Authorization: Bearer <CRON_SECRET>` แทน
    - Vercel Hobby ใช้ได้เฉพาะงานที่ไม่ใช่เชิงพาณิชย์ เว็บนี้ห้ามติดโฆษณา
 
 ## โครงไฟล์
