@@ -19,6 +19,8 @@ export interface Store {
   match: RegExp;
   /** สีป้ายร้าน (Tailwind class) */
   badge: string;
+  /** จุดสีประจำร้าน (Tailwind class) */
+  dot: string;
   /** โปรแกรมที่ใช้ลงเกม */
   client: string;
   signupUrl: string;
@@ -33,7 +35,8 @@ export const STORES: readonly Store[] = [
     key: "steam",
     name: "Steam",
     match: /^steam$/i,
-    badge: "bg-sky-900 text-sky-100",
+    badge: "bg-sky-950/85 text-sky-200 border border-sky-400/35",
+    dot: "bg-sky-400",
     client: "Steam",
     signupUrl: "https://store.steampowered.com/join",
     claimSteps: [
@@ -47,7 +50,8 @@ export const STORES: readonly Store[] = [
     key: "epic",
     name: "Epic Games Store",
     match: /^epic games( store)?$/i,
-    badge: "bg-zinc-700 text-zinc-100",
+    badge: "bg-zinc-900/85 text-zinc-100 border border-white/25",
+    dot: "bg-zinc-200",
     client: "Epic Games Launcher",
     signupUrl: "https://store.epicgames.com/",
     claimSteps: [
@@ -60,7 +64,8 @@ export const STORES: readonly Store[] = [
     key: "gog",
     name: "GOG",
     match: /^gog(\.com)?$/i,
-    badge: "bg-purple-900 text-purple-100",
+    badge: "bg-purple-950/85 text-purple-200 border border-purple-400/35",
+    dot: "bg-purple-400",
     client: "GOG Galaxy (หรือโหลดไฟล์ติดตั้งตรง)",
     signupUrl: "https://www.gog.com/",
     claimSteps: [
@@ -73,7 +78,8 @@ export const STORES: readonly Store[] = [
     key: "itch",
     name: "itch.io",
     match: /^itch\.?io$/i,
-    badge: "bg-rose-900 text-rose-100",
+    badge: "bg-rose-950/85 text-rose-200 border border-rose-400/35",
+    dot: "bg-rose-400",
     client: "itch app (หรือโหลดไฟล์ตรง)",
     signupUrl: "https://itch.io/register",
     claimSteps: [
@@ -86,7 +92,8 @@ export const STORES: readonly Store[] = [
     key: "ubisoft",
     name: "Ubisoft Connect",
     match: /^ubisoft( connect)?$|^uplay$/i,
-    badge: "bg-blue-900 text-blue-100",
+    badge: "bg-blue-950/85 text-blue-200 border border-blue-400/35",
+    dot: "bg-blue-400",
     client: "Ubisoft Connect",
     signupUrl: "https://store.ubisoft.com/",
     claimSteps: [
@@ -99,7 +106,8 @@ export const STORES: readonly Store[] = [
     key: "ea",
     name: "EA app",
     match: /^(ea( app)?|ea origin|origin)$/i,
-    badge: "bg-orange-900 text-orange-100",
+    badge: "bg-orange-950/85 text-orange-200 border border-orange-400/35",
+    dot: "bg-orange-400",
     client: "EA app",
     signupUrl: "https://www.ea.com/",
     claimSteps: [
@@ -112,7 +120,8 @@ export const STORES: readonly Store[] = [
     key: "battlenet",
     name: "Battle.net",
     match: /^battle\.?net$/i,
-    badge: "bg-cyan-900 text-cyan-100",
+    badge: "bg-cyan-950/85 text-cyan-200 border border-cyan-400/35",
+    dot: "bg-cyan-400",
     client: "Battle.net",
     signupUrl: "https://battle.net/",
     claimSteps: [
@@ -129,8 +138,8 @@ export const DEFAULT_STORES: StoreKey[] = ["steam", "epic"];
 export const DEFAULT_TYPES: GiveawayType[] = ["game"];
 
 export const TYPE_LABELS: Record<GiveawayType, string> = {
-  game: "เกมเต็ม",
-  loot: "DLC / ไอเทม",
+  game: "FULL GAME",
+  loot: "DLC/ITEM",
 };
 
 export function getStore(key: string): Store | undefined {

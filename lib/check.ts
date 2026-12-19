@@ -1,6 +1,7 @@
-// รอบเช็กของแจก 1 รอบ (cron เรียกทุกชั่วโมง): ดึงข้อมูล → บันทึก → หาของใหม่ → ส่งเมล
+// รอบเช็กของแจก 1 รอบ (cron เรียกทุก 6 ชั่วโมง): ดึงข้อมูล → บันทึก → หาของใหม่ → ส่งเมล
 // แยกจาก route handler และรับ db / mailer เข้ามา เพื่อให้ test ได้โดยไม่ต้องมี Neon หรือ Gmail จริง
 import { and, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
+import type { Rates } from "@/lib/currency";
 import type { DB } from "@/lib/db";
 import { giveaways, notifications, sourceStatus, user, userPrefs } from "@/lib/db/schema";
 import type { GiveawayRow } from "@/lib/db/schema";
@@ -25,6 +26,8 @@ export interface CheckDeps {
   fetchSources: () => Promise<SourceResult[]>;
   mailer: Mailer;
   siteUrl: string;
+  /** เรตสำหรับราคาในเมล */
+  rates: Rates;
   now?: () => Date;
   log?: (message: string) => void;
 }
@@ -77,7 +80,7 @@ function itemColumns(item: MergedItem, now: Date) {
 }
 
 export async function runCheck(deps: CheckDeps): Promise<CheckReport> {
-  const { db, mailer, siteUrl } = deps;
+  const { db, mailer, siteUrl, rates } = deps;
   const log = deps.log ?? ((m: string) => console.log(`[check] ${m}`));
   const now = (deps.now ?? (() => new Date()))();
 
@@ -217,7 +220,7 @@ export async function runCheck(deps: CheckDeps): Promise<CheckReport> {
   }
 
   // 4) ส่งเมล
-  const { sent, failed } = await notifyUsers({ db, mailer, siteUrl, now, log });
+  const { sent, failed } = await notifyUsers({ db, mailer, siteUrl, rates, now, log });
 
   return {
     sources: results.map((r) => ({
@@ -239,12 +242,14 @@ async function notifyUsers({
   db,
   mailer,
   siteUrl,
+  rates,
   now,
   log,
 }: {
   db: DB;
   mailer: Mailer;
   siteUrl: string;
+  rates: Rates;
   now: Date;
   log: (message: string) => void;
 }): Promise<{ sent: number; failed: number }> {
@@ -328,6 +333,7 @@ async function notifyUsers({
     toSend.sort((a, b) => (a.type === b.type ? a.title.localeCompare(b.title) : a.type === "game" ? -1 : 1));
     const email = renderDigest({
       items: toSend,
+      rates,
       siteUrl,
       unsubscribeUrl: `${siteUrl}/unsubscribe?token=${encodeURIComponent(r.unsubscribeToken)}`,
     });

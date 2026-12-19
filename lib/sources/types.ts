@@ -10,7 +10,7 @@ export interface SourceItem {
   type: GiveawayType;
   title: string;
   description: string | null;
-  /** ราคาเดิม เช่น "$6.99" */
+  /** ราคาเดิมตามต้นทาง เช่น "$6.99" — แปลงสกุลเงินตอนแสดงผล (convertWorth) */
   worth: string | null;
   image: string | null;
   /** ลิงก์ไปหน้ารับเกม */

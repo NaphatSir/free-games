@@ -3,7 +3,8 @@
   "regions": ["sin1"],
   "schedules": {
     "check-giveaways": {
-      "schedule": "5 * * * *",
+      "schedule": "5 5,11,17,23 * * *",
+      "timezone": "Asia/Bangkok",
       "path": "/api/cron/check",
       "requestMethod": "GET"
     }

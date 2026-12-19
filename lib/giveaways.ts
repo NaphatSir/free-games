@@ -1,9 +1,11 @@
-// ข้อมูลของแจกสำหรับหน้าเว็บ (อ่านจาก DB ที่ cron อัปเดตทุกชั่วโมง ไม่ยิง API ทุกครั้งที่มีคนเปิดหน้า)
+// ข้อมูลของแจกสำหรับหน้าเว็บ (อ่านจาก DB ที่ cron อัปเดตทุก 6 ชั่วโมง ไม่ยิง API ทุกครั้งที่มีคนเปิดหน้า)
 import "server-only";
 import { asc, desc, inArray } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/db";
 import { giveaways, sourceStatus } from "@/lib/db/schema";
+import type { Rates } from "@/lib/currency";
+import { getUsdRates } from "@/lib/exchange-rate";
 import { formatDeadline, formatStart } from "@/lib/format";
 import type { GiveawayType, StoreKey } from "@/lib/stores";
 
@@ -16,6 +18,7 @@ export interface GiveawayView {
   type: GiveawayType;
   title: string;
   description: string | null;
+  /** ราคาดิบจากต้นทาง — แปลงตามสกุลเงินที่เลือกตอนแสดงผล (convertWorth) */
   worth: string | null;
   image: string | null;
   url: string;
@@ -24,12 +27,16 @@ export interface GiveawayView {
   /** จัดรูปแบบไว้แล้วบน server (กันข้อความวันที่ไม่ตรงกันตอน hydrate) */
   startText: string | null;
   deadlineText: string | null;
+  /** ISO string — ใช้คำนวณเวลาที่เหลือบนการ์ด */
+  endsAt: string | null;
   status: "active" | "upcoming";
 }
 
 export interface GiveawayListing {
   active: GiveawayView[];
   upcoming: GiveawayView[];
+  /** เรตสำหรับแปลงราคาเดิม */
+  rates: Rates;
   /** เวลาที่ดึงข้อมูลสำเร็จล่าสุด (เวลาไทย) */
   updatedText: string | null;
 }
@@ -59,6 +66,7 @@ export async function getGiveawayListing(): Promise<GiveawayListing> {
     sources: r.sources,
     startText: formatStart(r.startsAt),
     deadlineText: formatDeadline(r.endsAt, r.sources),
+    endsAt: r.endsAt?.toISOString() ?? null,
     status: r.status as "active" | "upcoming",
   }));
 
@@ -73,6 +81,7 @@ export async function getGiveawayListing(): Promise<GiveawayListing> {
       .filter((r) => r.status === "upcoming")
       .sort((a, b) => (a.startsAt?.getTime() ?? 0) - (b.startsAt?.getTime() ?? 0))
       .map((r) => views.find((v) => v.id === r.id)!),
+    rates: await getUsdRates(),
     updatedText: lastSuccess ? formatStart(new Date(lastSuccess)) : null,
   };
 }

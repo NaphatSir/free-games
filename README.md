@@ -4,7 +4,8 @@
 
 - **แจ้งเตือนอย่างเดียว** เว็บไม่ขอและไม่เก็บ login ของ Steam / Epic / ร้านไหนเลย ผู้ใช้กด "ไปรับเกม" แล้วกดรับเองที่หน้าร้าน
 - ข้อมูลมาจาก [GamerPower API](https://www.gamerpower.com/api-read) และ endpoint เกมฟรีของ Epic (เวลาแม่นยำ และรู้ล่วงหน้าว่าสัปดาห์หน้าแจกอะไร)
-- เช็กของใหม่ทุกชั่วโมง (Vercel schedule นาทีที่ 5) ถ้าเจอหลายชิ้นในรอบเดียวกันจะรวมเป็นอีเมลเดียว และไม่ส่งชิ้นเดิมซ้ำ
+- ราคาเดิมแสดงเป็นเงินบาท เลือกเป็น USD / EUR / GBP / JPY / SGD ได้จากหน้าแรก (จำไว้ในเบราว์เซอร์) ส่วนในอีเมลเป็นเงินบาทเสมอ ราคาที่มี `≈` แปลงด้วยเรตรายวันของ [Frankfurter](https://frankfurter.dev) ไม่ใช่ราคาขายจริงในประเทศนั้น
+- เช็กของใหม่ทุก 6 ชั่วโมง (Vercel schedule เวลาไทย 05:05, 11:05, 17:05, 23:05) ถ้าเจอหลายชิ้นในรอบเดียวกันจะรวมเป็นอีเมลเดียว และไม่ส่งชิ้นเดิมซ้ำ
 
 ## สแตก
 
@@ -63,8 +64,8 @@ npm run dev                  # http://localhost:3000
    - `BETTER_AUTH_URL` ไม่ต้องใส่ก็ได้ (ใช้โดเมน production ของ Vercel ให้เอง) ใส่เฉพาะตอนมีโดเมนของตัวเอง
    - `CRON_SECRET` = สุ่มใหม่ Vercel จะส่งค่านี้มากับ schedule เอง
 4. Deploy — ตอน build จะ migrate ตารางให้อัตโนมัติ
-5. schedule `check-giveaways` ใน `vercel.json` เรียก `/api/cron/check` ทุกชั่วโมง
-   - แพลน Hobby รันได้ถี่สุดทุก 15 นาที และรวมไม่เกิน 5,000 ครั้งต่อรอบบิล (ทุกชั่วโมง ≈ 744 ครั้ง) รอบจริงอาจช้ากว่านาทีที่ 5 ได้ถึง 15 นาที — [ลิมิตล่าสุด](https://vercel.com/docs/schedules/limits) (Schedules ยังเป็น beta ตัวเลขอาจเปลี่ยน)
+5. schedule `check-giveaways` ใน `vercel.json` เรียก `/api/cron/check` ทุก 6 ชั่วโมง (เวลาไทย 05:05, 11:05, 17:05, 23:05 — รอบ 23:05 ตั้งให้อยู่หลัง Epic เปลี่ยนเกม)
+   - แพลน Hobby รันได้ถี่สุดทุก 15 นาที และรวมไม่เกิน 5,000 ครั้งต่อรอบบิล (ทุก 6 ชั่วโมง ≈ 124 ครั้ง) รอบจริงอาจช้ากว่านาทีที่ 5 ได้ถึง 15 นาที — [ลิมิตล่าสุด](https://vercel.com/docs/schedules/limits) (Schedules ยังเป็น beta ตัวเลขอาจเปลี่ยน)
    - ถ้า schedule ใช้ไม่ได้ ให้ใช้ GitHub Actions (`schedule`) เรียก endpoint เดียวกันพร้อม header `Authorization: Bearer <CRON_SECRET>` แทน
    - Vercel Hobby ใช้ได้เฉพาะงานที่ไม่ใช่เชิงพาณิชย์ เว็บนี้ห้ามติดโฆษณา
 
@@ -80,17 +81,19 @@ free-games/
 │   ├── unsubscribe/              # ยกเลิกรับเมลจากลิงก์ในเมล (ไม่ต้อง login)
 │   └── api/
 │       ├── auth/[...all]/        # Better Auth
-│       ├── cron/check/           # รอบเช็ก (Vercel schedule เรียกทุกชั่วโมง)
+│       ├── cron/check/           # รอบเช็ก (Vercel schedule เรียกทุก 6 ชั่วโมง)
 │       └── unsubscribe/          # one-click unsubscribe (List-Unsubscribe-Post)
 ├── components/                   # การ์ดเกม, ตัวกรอง, ปุ่ม login
 ├── lib/
 │   ├── stores.ts                 # 7 ร้าน + กฎแปลง platform + คู่มือภาษาไทย (เพิ่ม/ตัดร้านแก้ที่นี่ที่เดียว)
 │   ├── sources/                  # ดึงข้อมูล GamerPower / Epic → รูปแบบกลาง → รวมเกมซ้ำ
 │   ├── check.ts                  # รอบเช็ก: บันทึก DB, หมดอายุ, ส่งเมล
+│   ├── exchange-rate.ts          # ดึงเรตแลกเปลี่ยน (cache รายวัน, ดึงไม่ได้ใช้เรตสำรอง)
+│   ├── currency.ts               # สกุลเงินที่เลือกได้ + แปลงราคา (เพิ่มสกุลแก้ที่นี่ที่เดียว)
 │   ├── db/                       # schema (Drizzle) + การเชื่อมต่อ
 │   ├── auth.ts, prefs.ts, mail.ts, email-template.ts
 ├── drizzle/                      # ไฟล์ migration (สร้างด้วย npm run db:generate)
 ├── scripts/migrate.mjs           # migrate ตอน build
 ├── tests/                        # Vitest + fixtures/ (ข้อมูลจริงจาก GamerPower/Epic)
-└── vercel.json                   # schedule ทุกชั่วโมง
+└── vercel.json                   # schedule ทุก 6 ชั่วโมง
 ```

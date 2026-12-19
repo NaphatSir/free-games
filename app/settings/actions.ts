@@ -7,6 +7,7 @@ import { auth, getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { giveaways, user as userTable } from "@/lib/db/schema";
 import { renderDigest } from "@/lib/email-template";
+import { getUsdRates } from "@/lib/exchange-rate";
 import { getMailer } from "@/lib/mail";
 import { getPrefs, parsePrefsForm, savePrefs } from "@/lib/prefs";
 import { getSiteUrl } from "@/lib/site";
@@ -67,6 +68,7 @@ export async function sendTestEmail(_prev: ActionState | null): Promise<ActionSt
   const siteUrl = getSiteUrl();
   const email = renderDigest({
     items,
+    rates: await getUsdRates(),
     siteUrl,
     unsubscribeUrl: `${siteUrl}/unsubscribe?token=${encodeURIComponent(prefs.unsubscribeToken)}`,
   });

@@ -5,6 +5,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeEach, describe, expect, it } from "vitest";
 import { runCheck, PENDING_RETRY_MS, type MailMessage } from "@/lib/check";
+import { FALLBACK_RATES } from "@/lib/currency";
 import type { DB } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
 import type { SourceItem, SourceName, SourceResult } from "@/lib/sources/types";
@@ -69,6 +70,7 @@ function check(now: Date, results: SourceResult[]) {
     fetchSources: async () => results,
     mailer,
     siteUrl: "https://free.example",
+    rates: { ...FALLBACK_RATES, THB: 34.2 },
     now: () => now,
     log: () => {},
   });
@@ -101,6 +103,19 @@ describe("runCheck", () => {
 
     await check(at(1), [ok("gamerpower", [item("Old 1"), item("Old 2")]), ok("epic", [])]);
     expect(sent).toHaveLength(0);
+  });
+
+  it("ราคาในเมลเป็นเงินบาท แต่ DB เก็บราคาดิบจากต้นทาง", async () => {
+    await addUser("a");
+    await check(at(0), [ok("gamerpower", []), ok("epic", [])]);
+    await check(at(1), [ok("gamerpower", [item("New")]), ok("epic", [])]);
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0].html).toContain("≈<s>฿342</s>");
+    expect(sent[0].text).toContain("ราคาเดิม ≈฿342");
+    expect(sent[0].html + sent[0].text).not.toContain("$9.99");
+    const [row] = await db.select().from(schema.giveaways);
+    expect(row.worth).toBe("$9.99");
   });
 
   it("เจอของใหม่ → ส่ง 1 ฉบับ / รันซ้ำ → ไม่ส่งอีก", async () => {

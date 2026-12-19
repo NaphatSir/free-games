@@ -1,4 +1,5 @@
 // หน้าตาอีเมลแจ้งเตือน (HTML + ข้อความล้วน)
+import { convertWorth, DEFAULT_CURRENCY, type Rates } from "@/lib/currency";
 import { formatDeadline } from "@/lib/format";
 import { getStore, TYPE_LABELS, type GiveawayType } from "@/lib/stores";
 
@@ -15,6 +16,8 @@ export interface EmailItem {
 
 export interface DigestInput {
   items: EmailItem[];
+  /** เรตสำหรับแปลงราคาเดิม (ในเมลเป็นเงินบาทเสมอ) */
+  rates: Rates;
   siteUrl: string;
   unsubscribeUrl: string;
 }
@@ -38,7 +41,7 @@ function safeUrl(url: string): string {
   return /^https?:\/\//i.test(url) ? url : "#";
 }
 
-export function renderDigest({ items, siteUrl, unsubscribeUrl }: DigestInput): RenderedEmail {
+export function renderDigest({ items, rates, siteUrl, unsubscribeUrl }: DigestInput): RenderedEmail {
   const first = items[0];
   const subject =
     items.length === 1
@@ -50,9 +53,10 @@ export function renderDigest({ items, siteUrl, unsubscribeUrl }: DigestInput): R
   const lines = items.map((item) => {
     const store = getStore(item.store)?.name ?? item.store;
     const deadline = formatDeadline(item.endsAt, item.sources);
+    const price = convertWorth(item.worth, DEFAULT_CURRENCY, rates);
     return [
       `• ${item.title} (${store} / ${TYPE_LABELS[item.type as GiveawayType] ?? item.type})`,
-      item.worth ? `  ราคาเดิม ${item.worth}` : null,
+      price ? `  ราคาเดิม ${price.approx ? "≈" : ""}${price.text}` : null,
       deadline ? `  รับได้ถึง ${deadline}` : null,
       `  ไปรับเกม: ${item.url}`,
       `  วิธีรับ: ${siteUrl}/guide#${item.store}`,
@@ -75,6 +79,7 @@ export function renderDigest({ items, siteUrl, unsubscribeUrl }: DigestInput): R
     .map((item) => {
       const store = getStore(item.store)?.name ?? item.store;
       const deadline = formatDeadline(item.endsAt, item.sources);
+      const price = convertWorth(item.worth, DEFAULT_CURRENCY, rates);
       const image = item.image
         ? `<img src="${escapeHtml(safeUrl(item.image))}" alt="" width="560" style="display:block;width:100%;max-width:560px;border-radius:8px 8px 0 0" />`
         : "";
@@ -85,7 +90,7 @@ export function renderDigest({ items, siteUrl, unsubscribeUrl }: DigestInput): R
     <tr><td style="padding:16px">
       <div style="font-size:12px;color:#a1a1aa">${escapeHtml(store)} · ${escapeHtml(TYPE_LABELS[item.type as GiveawayType] ?? item.type)}</div>
       <div style="font-size:18px;font-weight:bold;color:#fafafa;margin:4px 0 8px">${escapeHtml(item.title)}</div>
-      ${item.worth ? `<div style="font-size:14px;color:#a1a1aa">ราคาเดิม <s>${escapeHtml(item.worth)}</s> → <b style="color:#4ade80">ฟรี</b></div>` : ""}
+      ${price ? `<div style="font-size:14px;color:#a1a1aa">ราคาเดิม ${price.approx ? "≈" : ""}<s>${escapeHtml(price.text)}</s> → <b style="color:#4ade80">ฟรี</b></div>` : ""}
       ${deadline ? `<div style="font-size:14px;color:#fbbf24;margin-top:4px">รับได้ถึง ${escapeHtml(deadline)}</div>` : ""}
       <div style="margin-top:14px">
         <a href="${escapeHtml(safeUrl(item.url))}" style="display:inline-block;background:#22c55e;color:#052e16;font-weight:bold;text-decoration:none;padding:10px 18px;border-radius:6px">ไปรับเกม</a>

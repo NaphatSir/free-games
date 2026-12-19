@@ -2,39 +2,68 @@ import type { Metadata } from "next";
 import { Noto_Sans_Thai } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
+import { NavLinks } from "@/components/nav-links";
 import { UserMenu } from "@/components/user-menu";
+import { getSiteUrl } from "@/lib/site";
 import "./globals.css";
 
 const thai = Noto_Sans_Thai({
   variable: "--font-thai",
   subsets: ["thai", "latin"],
-  weight: ["400", "500", "700"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
   title: "เกมฟรี — รวมเกมแจกฟรี Steam, Epic, GOG และอื่น ๆ",
   description: "รวมเกม PC และ DLC ที่แจกฟรีจากร้านเกมหลัก พร้อมแจ้งเตือนทางอีเมลเมื่อมีของใหม่",
+  icons: {
+    icon: "/logo-120x120.png",
+    apple: "/logo.png",
+  },
+  openGraph: {
+    type: "website",
+    locale: "th_TH",
+    siteName: "เกมฟรี",
+    title: "เกมฟรี — รวมเกมแจกฟรี Steam, Epic, GOG และอื่น ๆ",
+    description: "รวมเกม PC และ DLC ที่แจกฟรีเก็บถาวรจาก 7 ร้านเกมหลัก พร้อมแจ้งเตือนทางอีเมลทันทีเมื่อมีของใหม่",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "เกมฟรี — รวมเกมแจกฟรี Steam, Epic, GOG และอื่น ๆ",
+    description: "รวมเกม PC และ DLC ที่แจกฟรีเก็บถาวรจาก 7 ร้านเกมหลัก พร้อมแจ้งเตือนทางอีเมลทันทีเมื่อมีของใหม่",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="th" className={`${thai.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">
-        <header className="border-b border-zinc-800 bg-zinc-950/80 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
-            <Link href="/" className="text-lg font-bold text-zinc-50">
-              🎮 เกมฟรี
+      <body className="flex min-h-full flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-100">
+        <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#07080a]/80 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:gap-5">
+            <Link
+              href="/"
+              className="group flex shrink-0 items-center gap-2.5 text-base font-bold tracking-tight text-zinc-50"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo-120x120.png"
+                alt=""
+                width={32}
+                height={32}
+                className="h-8 w-8 rounded-lg ring-1 ring-emerald-400/30 shadow-sm shadow-emerald-500/20 transition group-hover:ring-emerald-400/60"
+              />
+              <span className="hidden sm:inline">
+                เกม<span className="text-emerald-400">ฟรี</span>
+              </span>
             </Link>
-            <nav className="flex gap-4 text-sm text-zinc-400">
-              <Link href="/guide" className="hover:text-zinc-100">
-                วิธีรับเกม
-              </Link>
-              <Link href="/settings" className="hover:text-zinc-100">
-                ตั้งค่าแจ้งเตือน
-              </Link>
-            </nav>
-            <div className="ml-auto">
-              <Suspense fallback={<div className="h-9 w-24" />}>
+
+            <div className="hidden h-5 w-px bg-white/[0.08] sm:block" />
+
+            <NavLinks />
+
+            <div className="ml-auto shrink-0">
+              <Suspense fallback={<div className="h-9 w-24 animate-pulse rounded-lg bg-zinc-900" />}>
                 <UserMenu />
               </Suspense>
             </div>
@@ -43,22 +72,48 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
         <div className="flex-1">{children}</div>
 
-        <footer className="border-t border-zinc-800 py-6 text-center text-xs text-zinc-500">
-          <p>
-            ข้อมูลจาก{" "}
-            <a href="https://www.gamerpower.com" className="underline hover:text-zinc-300">
-              GamerPower
-            </a>{" "}
-            และ{" "}
-            <a href="https://store.epicgames.com/free-games" className="underline hover:text-zinc-300">
-              Epic Games Store
-            </a>{" "}
-            · อัปเดตทุกชั่วโมง ·{" "}
-            <Link href="/privacy" className="underline hover:text-zinc-300">
-              ความเป็นส่วนตัว
-            </Link>
-          </p>
-          <p className="mt-1">เว็บนี้ไม่ได้เกี่ยวข้องกับร้านเกมใด ๆ และไม่เคยขอรหัสผ่านบัญชีเกมของคุณ</p>
+        <footer className="mt-16 border-t border-white/[0.07] bg-zinc-950/60">
+          <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-sm font-semibold text-zinc-300">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/logo-120x120.png" alt="" width={20} height={20} className="h-5 w-5 rounded" />
+                <span>เกมฟรี</span>
+                <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-400 ring-1 ring-emerald-500/20">
+                  อัปเดตทุก 6 ชั่วโมง
+                </span>
+              </div>
+              <p>เว็บนี้ไม่ได้เกี่ยวข้องกับร้านเกมใด ๆ และไม่เคยขอรหัสผ่านบัญชีเกมของคุณ</p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-zinc-400">
+              <a
+                href="https://www.gamerpower.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition hover:text-zinc-100"
+              >
+                GamerPower
+              </a>
+              <span className="text-zinc-700">·</span>
+              <a
+                href="https://store.epicgames.com/free-games"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition hover:text-zinc-100"
+              >
+                Epic Games Store
+              </a>
+              <span className="text-zinc-700">·</span>
+              <Link href="/guide" className="transition hover:text-zinc-100">
+                วิธีรับเกม
+              </Link>
+              <span className="text-zinc-700">·</span>
+              <Link href="/privacy" className="transition hover:text-zinc-100">
+                ความเป็นส่วนตัว
+              </Link>
+            </div>
+          </div>
         </footer>
       </body>
     </html>

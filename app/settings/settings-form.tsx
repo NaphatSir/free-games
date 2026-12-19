@@ -15,7 +15,14 @@ interface Props {
 function Message({ state }: { state: ActionState | null }) {
   if (!state) return null;
   return (
-    <p role="status" className={`text-sm ${state.ok ? "text-green-400" : "text-red-400"}`}>
+    <p
+      role="status"
+      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
+        state.ok
+          ? "border border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
+          : "border border-red-500/25 bg-red-500/10 text-red-300"
+      }`}
+    >
       {state.message}
     </p>
   );
@@ -27,46 +34,62 @@ export function SettingsForm({ email, stores, types, emailEnabled }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   return (
-    <div className="space-y-10">
-      <form action={saveAction} className="space-y-8">
-        <section className="space-y-3">
-          <h2 className="text-lg font-bold text-zinc-50">อีเมลแจ้งเตือน</h2>
-          <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              name="emailEnabled"
-              defaultChecked={emailEnabled}
-              className="h-5 w-5 accent-green-500"
-            />
-            <span>
-              ส่งอีเมลไปที่ <b className="text-zinc-50">{email}</b> ทันทีเมื่อมีของแจกใหม่
-            </span>
-          </label>
-          <p className="text-sm text-zinc-500">
+    <div className="space-y-6">
+      <form action={saveAction} className="space-y-6">
+        <section className="space-y-3 rounded-2xl border border-white/[0.08] bg-zinc-900/55 p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="text-base font-bold text-zinc-50">อีเมลแจ้งเตือน</h2>
+              <p className="text-sm text-zinc-400">
+                ส่งไปที่ <span className="font-medium text-zinc-100">{email}</span> ทันทีเมื่อมีของแจกใหม่
+              </p>
+            </div>
+            <label className="relative inline-flex shrink-0 cursor-pointer items-center">
+              <input
+                type="checkbox"
+                name="emailEnabled"
+                defaultChecked={emailEnabled}
+                aria-label="เปิดรับอีเมลแจ้งเตือน"
+                className="peer sr-only"
+              />
+              <span className="h-7 w-12 rounded-full bg-zinc-800 ring-1 ring-white/10 transition after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-zinc-300 after:transition peer-checked:bg-emerald-500 peer-checked:after:translate-x-5 peer-checked:after:bg-zinc-950 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-400" />
+            </label>
+          </div>
+          <p className="text-xs text-zinc-500">
             เจอหลายชิ้นในรอบเดียวกันจะรวมเป็นอีเมลเดียว และไม่ส่งชิ้นเดิมซ้ำ
           </p>
         </section>
 
-        <section className="space-y-3">
-          <h2 className="text-lg font-bold text-zinc-50">ร้านที่อยากได้แจ้งเตือน</h2>
-          <div className="grid gap-2 sm:grid-cols-2">
+        <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-zinc-900/55 p-5 sm:p-6">
+          <div className="space-y-1">
+            <h2 className="text-base font-bold text-zinc-50">ร้านที่อยากได้แจ้งเตือน</h2>
+            <p className="text-xs text-zinc-400">เลือกได้มากกว่าร้านเดียว — จะแจ้งเตือนเฉพาะร้านที่ติ๊กไว้</p>
+          </div>
+          <div className="grid gap-2.5 sm:grid-cols-2">
             {STORES.map((store) => (
               <label
                 key={store.key}
-                className="flex items-start gap-3 rounded-md border border-zinc-800 p-3 hover:border-zinc-600"
+                className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/[0.08] bg-zinc-950/50 p-3.5 transition hover:border-white/20 has-[:checked]:border-emerald-400/50 has-[:checked]:bg-emerald-500/[0.07]"
               >
                 <input
                   type="checkbox"
                   name="stores"
                   value={store.key}
                   defaultChecked={stores.includes(store.key)}
-                  className="mt-1 h-5 w-5 accent-green-500"
+                  className="mt-0.5 h-4 w-4 cursor-pointer rounded accent-emerald-500"
                 />
-                <span>
-                  <span className="font-medium text-zinc-100">{store.name}</span>
-                  <span className="block text-xs text-zinc-500">
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2 font-medium text-zinc-100">
+                    <span className={`h-2 w-2 rounded-full ${store.dot}`} />
+                    {store.name}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-zinc-500">
                     ลงเกมด้วย {store.client} ·{" "}
-                    <Link href={`/guide#${store.key}`} className="underline" target="_blank">
+                    <Link
+                      href={`/guide#${store.key}`}
+                      className="text-zinc-400 underline decoration-zinc-600 underline-offset-2 hover:text-zinc-200"
+                      target="_blank"
+                    >
                       วิธีรับ
                     </Link>
                   </span>
@@ -76,50 +99,55 @@ export function SettingsForm({ email, stores, types, emailEnabled }: Props) {
           </div>
         </section>
 
-        <section className="space-y-3">
-          <h2 className="text-lg font-bold text-zinc-50">ประเภท</h2>
-          <div className="flex flex-wrap gap-2">
+        <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-zinc-900/55 p-5 sm:p-6">
+          <div className="space-y-1">
+            <h2 className="text-base font-bold text-zinc-50">ประเภทของแจก</h2>
+            <p className="text-xs text-zinc-400">
+              DLC/ITEM มีประมาณ 80% ของของแจกทั้งหมด ถ้าติ๊กไว้จะได้อีเมลบ่อยขึ้นมาก
+            </p>
+          </div>
+          <div className="grid gap-2.5 sm:grid-cols-2">
             {(Object.keys(TYPE_LABELS) as GiveawayType[]).map((t) => (
-              <label key={t} className="flex items-center gap-3 rounded-md border border-zinc-800 px-3 py-2">
+              <label
+                key={t}
+                className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/[0.08] bg-zinc-950/50 px-4 py-3 text-sm font-medium text-zinc-100 transition hover:border-white/20 has-[:checked]:border-emerald-400/50 has-[:checked]:bg-emerald-500/[0.07]"
+              >
                 <input
                   type="checkbox"
                   name="types"
                   value={t}
                   defaultChecked={types.includes(t)}
-                  className="h-5 w-5 accent-green-500"
+                  className="h-4 w-4 cursor-pointer rounded accent-emerald-500"
                 />
-                {TYPE_LABELS[t]}
+                <span>{TYPE_LABELS[t]}</span>
               </label>
             ))}
           </div>
-          <p className="text-sm text-zinc-500">
-            DLC / ไอเทม มีประมาณ 80% ของของแจกทั้งหมด ถ้าติ๊กไว้จะได้อีเมลบ่อยขึ้นมาก
-          </p>
         </section>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="submit"
             disabled={saving}
-            className="rounded-md bg-green-500 px-5 py-2 font-bold text-green-950 hover:bg-green-400 disabled:opacity-60"
+            className="cursor-pointer rounded-xl bg-gradient-to-r from-emerald-500 to-green-400 px-6 py-2.5 text-sm font-bold text-zinc-950 shadow-md shadow-emerald-500/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {saving ? "กำลังบันทึก…" : "บันทึก"}
+            {saving ? "กำลังบันทึก…" : "บันทึกการตั้งค่า"}
           </button>
           <Message state={saveState} />
         </div>
       </form>
 
-      <section className="space-y-3 border-t border-zinc-800 pt-8">
-        <h2 className="text-lg font-bold text-zinc-50">ทดสอบอีเมล</h2>
-        <p className="text-sm text-zinc-400">
+      <section className="space-y-3 rounded-2xl border border-white/[0.08] bg-zinc-900/55 p-5 sm:p-6">
+        <h2 className="text-base font-bold text-zinc-50">ทดสอบอีเมล</h2>
+        <p className="text-sm leading-relaxed text-zinc-400">
           ส่งอีเมลตัวอย่างพร้อมเกมฟรีที่มีตอนนี้ ครั้งแรกถ้าเมลตกถังสแปม ให้กด &quot;ไม่ใช่สแปม&quot;
           ครั้งต่อไปจะเข้ากล่องจดหมายปกติ
         </p>
-        <form action={testAction} className="flex items-center gap-4">
+        <form action={testAction} className="flex flex-wrap items-center gap-3 pt-1">
           <button
             type="submit"
             disabled={testing}
-            className="rounded-md border border-zinc-600 px-4 py-2 text-sm hover:border-zinc-400 disabled:opacity-60"
+            className="cursor-pointer rounded-xl border border-white/15 bg-zinc-950/70 px-4 py-2 text-sm font-medium text-zinc-100 transition hover:border-emerald-400/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {testing ? "กำลังส่ง…" : "ส่งเมลทดสอบ"}
           </button>
@@ -127,20 +155,24 @@ export function SettingsForm({ email, stores, types, emailEnabled }: Props) {
         </form>
       </section>
 
-      <section className="space-y-3 border-t border-zinc-800 pt-8">
-        <h2 className="text-lg font-bold text-red-300">ลบบัญชี</h2>
-        <p className="text-sm text-zinc-400">
-          ลบอีเมล ชื่อ ค่าที่ตั้งไว้ และประวัติการแจ้งเตือนของคุณทั้งหมด กู้คืนไม่ได้
+      <section className="space-y-3 rounded-2xl border border-red-500/20 bg-red-950/15 p-5 sm:p-6">
+        <h2 className="text-base font-bold text-red-300">ลบบัญชี</h2>
+        <p className="text-sm leading-relaxed text-zinc-400">
+          ลบอีเมล ชื่อ ค่าที่ตั้งไว้ และประวัติการแจ้งเตือนของคุณทั้งหมดทันทีและกู้คืนไม่ได้
         </p>
         {confirmDelete ? (
-          <form action={deleteAccount} className="flex items-center gap-3">
+          <form action={deleteAccount} className="flex flex-wrap items-center gap-3 pt-1">
             <button
               type="submit"
-              className="rounded-md bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-500"
+              className="cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-500"
             >
               ยืนยัน ลบบัญชีถาวร
             </button>
-            <button type="button" onClick={() => setConfirmDelete(false)} className="text-sm text-zinc-400">
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(false)}
+              className="cursor-pointer rounded-xl px-3 py-2 text-sm text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-200"
+            >
               ยกเลิก
             </button>
           </form>
@@ -148,7 +180,7 @@ export function SettingsForm({ email, stores, types, emailEnabled }: Props) {
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
-            className="rounded-md border border-red-800 px-4 py-2 text-sm text-red-300 hover:border-red-600"
+            className="cursor-pointer rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-2 text-sm font-medium text-red-300 transition hover:border-red-400/60 hover:bg-red-500/20"
           >
             ลบบัญชี
           </button>

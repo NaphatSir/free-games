@@ -31,6 +31,9 @@
 ## ร้านและแหล่งข้อมูล
 - ร้านทั้งหมดอยู่ที่ `lib/stores.ts` ที่เดียว (regex จับชื่อ platform แบบตรงตัว + คู่มือภาษาไทย) — รายการ GamerPower ต้องมี `PC` และร้านที่รู้จัก ไม่งั้นตัดทิ้ง
 - เกมเดียวกันจาก Epic + GamerPower รวมเป็นแถวเดียวด้วย key ร้าน+ชื่อ (`lib/sources/merge.ts`) — ข้อมูล Epic มาก่อน
+- `giveaways.worth` เก็บราคาดิบจากต้นทาง (GamerPower = USD) แปลงตอนแสดงผลด้วย `convertWorth` (`lib/currency.ts`) + `getUsdRates()` (`lib/exchange-rate.ts`) — ดึงเรตไม่ได้ใช้ค่าสำรอง ห้าม throw
+- การ์ดแสดงเวลาที่เหลือ (`formatRemaining`) และซ่อนเกม Epic ที่หมดเวลาระหว่างรอบเช็ก (`hasEnded`) โดยเริ่มจากเวลาของ server แล้วเดินต่อด้วย `useNow` — ห้ามเรียก `Date.now()` ตอน render ใน client component; อีเมลยังแสดงเป็นวันที่
+- สกุลเงินที่เลือกบนหน้าแรกอยู่ใน localStorage เท่านั้น (`lib/use-currency.ts`) อีเมลใช้ `DEFAULT_CURRENCY` (บาท) เสมอ
 - fixture ใน `tests/fixtures/` เป็นข้อมูลจริง (ธ.ค. 2026) ถ้ารูปแบบ API เปลี่ยนให้ดึงใหม่มาแทน
 
 ## ตรวจงาน
