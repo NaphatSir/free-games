@@ -1,9 +1,32 @@
+import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CurrencyPicker } from "@/components/currency-picker";
 import { GiveawayBrowser } from "@/components/giveaway-browser";
 import { getGiveawayListing } from "@/lib/giveaways";
+import { buildPageMetadata, DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_NAME } from "@/lib/metadata";
+import { getOgSummary } from "@/lib/og-summary";
+
+export async function generateMetadata(
+  _props: PageProps<"/">,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
+  await connection();
+  const summary = await getOgSummary();
+
+  const title =
+    summary.activeCount > 0
+      ? `${SITE_NAME} — ตอนนี้มีแจกฟรี ${summary.activeCount} รายการ${summary.worthText ? ` (ประหยัด ${summary.worthText})` : ""} เก็บถาวรเลย`
+      : DEFAULT_TITLE;
+
+  const description =
+    summary.activeCount > 0 && summary.activeStoreText
+      ? `อัปเดตสดจาก 7 ร้านเกม PC: ${summary.activeStoreText} กดรับเก็บเข้าคลังฟรีก่อนหมดเวลา พร้อมแจ้งเตือนทางอีเมล`
+      : DEFAULT_DESCRIPTION;
+
+  return buildPageMetadata({ title, description, path: "/", parent });
+}
 
 export default function Home() {
   return (

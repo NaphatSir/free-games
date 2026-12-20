@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { NavLinks } from "@/components/nav-links";
 import { UserMenu } from "@/components/user-menu";
+import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_NAME } from "@/lib/metadata";
 import { getSiteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -15,8 +16,8 @@ const thai = Noto_Sans_Thai({
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: "เกมฟรี — รวมเกมแจกฟรี Steam, Epic, GOG และอื่น ๆ",
-  description: "รวมเกม PC และ DLC ที่แจกฟรีจากร้านเกมหลัก พร้อมแจ้งเตือนทางอีเมลเมื่อมีของใหม่",
+  title: DEFAULT_TITLE,
+  description: DEFAULT_DESCRIPTION,
   icons: {
     icon: "/logo-120x120.png",
     apple: "/logo.png",
@@ -25,14 +26,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "th_TH",
     url: "/",
-    siteName: "เกมฟรี",
-    title: "เกมฟรี — รวมเกมแจกฟรี Steam, Epic, GOG และอื่น ๆ",
-    description: "รวมเกม PC และ DLC ที่แจกฟรีเก็บถาวรจาก 7 ร้านเกมหลัก พร้อมแจ้งเตือนทางอีเมลทันทีเมื่อมีของใหม่",
+    siteName: SITE_NAME,
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "เกมฟรี — รวมเกมแจกฟรี Steam, Epic, GOG และอื่น ๆ",
-    description: "รวมเกม PC และ DLC ที่แจกฟรีเก็บถาวรจาก 7 ร้านเกมหลัก พร้อมแจ้งเตือนทางอีเมลทันทีเมื่อมีของใหม่",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
   },
 };
 

@@ -1,30 +1,17 @@
 import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
+import { buildPageMetadata } from "@/lib/metadata";
 
-const title = "ความเป็นส่วนตัว — เกมฟรี";
-const description = "สรุปข้อมูลทั้งหมดที่เว็บเกมฟรีเก็บและไม่เก็บ แบบสั้นและตรงไปตรงมา โปร่งใส ไม่มีโฆษณา ไม่ขายข้อมูล";
-
-export async function generateMetadata(_props: PageProps<"/privacy">, parent: ResolvingMetadata): Promise<Metadata> {
-  const prev = await parent;
-  return {
-    title,
-    description,
-    openGraph: {
-      type: "website",
-      locale: "th_TH",
-      url: "/privacy",
-      siteName: "เกมฟรี",
-      title,
-      description,
-      images: prev.openGraph?.images,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: prev.twitter?.images,
-    },
-  };
+export function generateMetadata(
+  _props: PageProps<"/privacy">,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
+  return buildPageMetadata({
+    title: "ความเป็นส่วนตัว — เกมฟรี",
+    description: "สรุปข้อมูลทั้งหมดที่เว็บเกมฟรีเก็บและไม่เก็บ แบบสั้นและตรงไปตรงมา โปร่งใส ไม่มีโฆษณา ไม่ขายข้อมูล",
+    path: "/privacy",
+    parent,
+  });
 }
 
 export default function PrivacyPage() {
