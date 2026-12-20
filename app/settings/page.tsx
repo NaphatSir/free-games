@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SignInButton } from "@/components/auth-buttons";
 import { getCurrentUser } from "@/lib/auth";
+import { getSenderAddress } from "@/lib/mail";
 import { getPrefs } from "@/lib/prefs";
 import { isGiveawayType, isStoreKey } from "@/lib/stores";
 import { SettingsForm } from "./settings-form";
@@ -84,6 +85,7 @@ async function SettingsContent({ searchParams }: Pick<PageProps<"/settings">, "s
         stores={prefs.stores.filter(isStoreKey)}
         types={prefs.types.filter(isGiveawayType)}
         emailEnabled={prefs.emailEnabled}
+        senderEmail={getSenderAddress()}
       />
     </div>
   );

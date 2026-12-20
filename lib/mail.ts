@@ -6,6 +6,11 @@ import type { Mailer } from "@/lib/check";
 
 let cached: Mailer | undefined;
 
+/** อีเมลผู้ส่ง (แสดงในหน้าตั้งค่าให้ผู้ใช้เพิ่มเป็นรายชื่อติดต่อ / สร้างตัวกรองกันเข้าขยะ) — ยังไม่ได้ตั้ง = null */
+export function getSenderAddress(): string | null {
+  return process.env.GMAIL_USER?.trim() || null;
+}
+
 export function getMailer(): Mailer {
   if (cached) return cached;
   const user = process.env.GMAIL_USER;

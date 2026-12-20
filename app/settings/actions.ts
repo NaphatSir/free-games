@@ -86,7 +86,7 @@ export async function sendTestEmail(_prev: ActionState | null): Promise<ActionSt
     console.error("[settings] ส่งเมลทดสอบไม่สำเร็จ", err);
     return { ok: false, message: "ส่งเมลไม่สำเร็จ ลองใหม่ภายหลัง" };
   }
-  return { ok: true, message: `ส่งเมลทดสอบไปที่ ${user.email} แล้ว (ถ้าไม่เห็น ลองดูในถังสแปม)` };
+  return { ok: true, message: `ส่งเมลทดสอบไปที่ ${user.email} แล้ว (ถ้าไม่เห็น ลองดูในจดหมายขยะ)` };
 }
 
 export async function deleteAccount(): Promise<void> {
