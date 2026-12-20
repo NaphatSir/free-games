@@ -18,6 +18,8 @@
 
 ## ฐานข้อมูล
 - `lib/db/index.ts` export `db` ด้วย top-level await: มี `DATABASE_URL` → node-postgres (Neon) / ไม่มี → PGlite ที่ `.data/pglite` (migrate ให้เอง) / ตอน `next build` → pool เปล่าที่ไม่เชื่อมต่อ (หน้าไหนก็ไม่ query ตอน build และ PGlite เปิดซ้อนจากหลาย worker ไม่ได้)
+- PGlite **ห้ามเปิดโฟลเดอร์เดียวกันซ้อน** (Postgres ใน WASM เช็ก lock เองไม่ได้ → ข้อมูลพังเงียบ ๆ / เปิดครั้งหน้าไม่ขึ้น) — ใช้โฟลเดอร์ได้เฉพาะ main thread ของ process ที่ถือ `.data/pglite.lock` (`lib/db/pglite-lock.ts`) ตัวอื่นได้ PGlite ในหน่วยความจำ เพราะ `next dev` import `lib/db` ซ้ำใน worker thread ของตัวเอง (dev validation worker) และ process ช่วย (`'use cache'` probe); การ kill dev server ไม่ทำให้ข้อมูลพัง
+- `/api/dev/login` = login จำลองตอน dev (ต้อง `DEV_LOGIN=1`) — เงื่อนไขอยู่ที่ `isDevLoginEnabled` (`lib/dev-login.ts`) มี test ครอบ ห้ามผ่อนให้ใช้บน production
 - แก้ `lib/db/schema.ts` แล้วต้อง `npm run db:generate` สร้าง migration ใหม่ใน `drizzle/` — production migrate ตอน build (`scripts/migrate.mjs`)
 - `giveaways` กันซ้ำด้วย partial unique index บน `key` (`${store}:${titleKey}`) เฉพาะแถวที่ยังไม่ `expired` — insert ใช้ `onConflictDoNothing()`
 

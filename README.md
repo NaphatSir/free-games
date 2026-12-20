@@ -20,6 +20,8 @@ npm run dev                  # http://localhost:3000
 ```
 
 - **ไม่ต้องลงฐานข้อมูล** ถ้า `DATABASE_URL` ว่าง จะใช้ PGlite (Postgres ในไฟล์) ที่ `.data/pglite/` และสร้างตารางให้เอง อยากล้างข้อมูลก็ปิด dev server แล้วลบโฟลเดอร์ `.data/`
+  - โฟลเดอร์นี้ใช้ได้ทีละ dev server (`.data/pglite.lock`) เปิดตัวที่สองพร้อมกันจะได้ฐานข้อมูลชั่วคราวในหน่วยความจำแทน และมีคำเตือนใน console
+- **login จำลอง (ไม่ต้องตั้ง Google OAuth)** ใส่ `DEV_LOGIN=1` ใน `.env.local` แล้วเปิด http://localhost:3000/api/dev/login จะ login เป็น `mock-user@example.com` แล้วพาไปหน้า `/settings` (ใช้ได้เฉพาะ `npm run dev`)
 - หน้าแรกยังว่างจนกว่าจะรันรอบเช็กครั้งแรก เรียกเองได้ด้วย
   ```bash
   curl -H "Authorization: Bearer <CRON_SECRET>" http://localhost:3000/api/cron/check
@@ -82,6 +84,7 @@ free-games/
 │   └── api/
 │       ├── auth/[...all]/        # Better Auth
 │       ├── cron/check/           # รอบเช็ก (Vercel schedule เรียกทุก 6 ชั่วโมง)
+│       ├── dev/login/            # login จำลองตอน dev (DEV_LOGIN=1) — production ตอบ 404
 │       └── unsubscribe/          # one-click unsubscribe (List-Unsubscribe-Post)
 ├── components/                   # การ์ดเกม, ตัวกรอง, ปุ่ม login
 ├── lib/
