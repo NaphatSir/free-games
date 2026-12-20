@@ -24,6 +24,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "th_TH",
+    url: "/",
     siteName: "เกมฟรี",
     title: "เกมฟรี — รวมเกมแจกฟรี Steam, Epic, GOG และอื่น ๆ",
     description: "รวมเกม PC และ DLC ที่แจกฟรีเก็บถาวรจาก 7 ร้านเกมหลัก พร้อมแจ้งเตือนทางอีเมลทันทีเมื่อมีของใหม่",

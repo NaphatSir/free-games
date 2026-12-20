@@ -1,7 +1,32 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { STORES } from "@/lib/stores";
 
-export const metadata: Metadata = { title: "วิธีรับเกมแต่ละร้าน — เกมฟรี" };
+const title = "วิธีรับเกมแต่ละร้าน — เกมฟรี";
+const description =
+  "คู่มือสมัครบัญชีและกดรับเกมแจกฟรีเก็บถาวรจาก 7 ร้านเกม PC: Steam, Epic, GOG, itch.io, Ubisoft, EA และ Battle.net";
+
+export async function generateMetadata(_props: PageProps<"/guide">, parent: ResolvingMetadata): Promise<Metadata> {
+  const prev = await parent;
+  return {
+    title,
+    description,
+    openGraph: {
+      type: "website",
+      locale: "th_TH",
+      url: "/guide",
+      siteName: "เกมฟรี",
+      title,
+      description,
+      images: prev.openGraph?.images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: prev.twitter?.images,
+    },
+  };
+}
 
 export default function GuidePage() {
   return (
