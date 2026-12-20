@@ -27,12 +27,31 @@ async function createDb(): Promise<DB> {
     return drizzle({ client: new Pool({ max: 1 }), schema }) as unknown as DB;
   }
   const { mkdirSync } = await import("node:fs");
+  const { isMainThread } = await import("node:worker_threads");
   const { PGlite } = await import("@electric-sql/pglite");
   const { drizzle } = await import("drizzle-orm/pglite");
   const { migrate } = await import("drizzle-orm/pglite/migrator");
+  const { acquirePgliteLock, pgliteLockHolder, releasePgliteLock } = await import("./pglite-lock");
   const dir = process.env.PGLITE_DIR ?? "./.data/pglite";
-  mkdirSync(dir, { recursive: true });
-  const client = new PGlite(dir);
+  const lockPath = `${dir.replace(/[\\/]+$/, "")}.lock`;
+
+  // เปิดโฟลเดอร์พร้อมกันหลายตัวแล้วข้อมูลพัง (ดู ./pglite-lock.ts) → ใช้โฟลเดอร์ได้เฉพาะ main thread ของ process ที่ได้ lock
+  // next dev รันโค้ดแอปซ้ำใน worker thread ของตัวเองด้วย (dev validation worker — globalThis แยก)
+  // และอาจเปิด process ช่วย ('use cache' probe) → ตัวที่ไม่ได้เป็นเจ้าของใช้ PGlite ในหน่วยความจำ (ตารางว่าง) แทน
+  let owner = false;
+  if (isMainThread) {
+    mkdirSync(dir, { recursive: true });
+    owner = acquirePgliteLock(lockPath);
+    if (owner) {
+      process.once("exit", () => releasePgliteLock(lockPath));
+    } else {
+      console.warn(
+        `[db] ${dir} ถูกเปิดอยู่โดย process ${pgliteLockHolder(lockPath)} (dev server อีกตัว หรือ process ช่วยของ Next)` +
+          ` — ใช้ฐานข้อมูลชั่วคราวในหน่วยความจำแทน ข้อมูลจะไม่ถูกบันทึก (ถ้าไม่มี process นั้นแล้ว ให้ลบ ${lockPath})`,
+      );
+    }
+  }
+  const client = owner ? new PGlite(dir) : new PGlite();
   const db = drizzle({ client, schema });
   await migrate(db, { migrationsFolder: "./drizzle" });
   return db as unknown as DB;
