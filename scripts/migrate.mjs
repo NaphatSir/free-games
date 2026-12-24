@@ -5,6 +5,7 @@ import { config } from "dotenv";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
+import { withExplicitSslMode } from "../lib/db/connection-string.mjs";
 
 config({ path: ".env.local", quiet: true });
 
@@ -18,7 +19,7 @@ if (!url) {
   process.exit(0);
 }
 
-const pool = new pg.Pool({ connectionString: url, max: 1 });
+const pool = new pg.Pool({ connectionString: withExplicitSslMode(url), max: 1 });
 try {
   await migrate(drizzle({ client: pool }), { migrationsFolder: "./drizzle" });
   console.log("[migrate] อัปเดตตารางเรียบร้อย");

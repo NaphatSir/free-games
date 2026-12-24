@@ -18,10 +18,9 @@ export const isBuildPlaceholderDb =
 async function createDb(): Promise<DB> {
   const url = process.env.DATABASE_URL;
   if (url) {
-    const { Pool } = await import("pg");
     const { drizzle } = await import("drizzle-orm/node-postgres");
-    const pool = new Pool({ connectionString: url, max: 3, idleTimeoutMillis: 10_000 });
-    return drizzle({ client: pool, schema }) as unknown as DB;
+    const { createPgPool } = await import("./pg-pool");
+    return drizzle({ client: createPgPool(url), schema }) as unknown as DB;
   }
   if (process.env.VERCEL) {
     throw new Error("ยังไม่ได้ตั้งค่า DATABASE_URL บน Vercel");
