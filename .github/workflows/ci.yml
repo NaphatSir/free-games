@@ -1,0 +1,36 @@
+# ตรวจทุก push / pull request ด้วยชุดเดียวกับที่รันในเครื่อง (ดู "ตรวจงาน" ใน CLAUDE.md)
+# ไม่ต้องตั้ง secret: ไม่มี DATABASE_URL → migrate ถูกข้าม และ test ใช้ PGlite ในหน่วยความจำ
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # ค่าสมมุติสำหรับ build ใน CI เท่านั้น (Better Auth เตือนถ้าไม่มี) — ไม่ใช่ค่าที่ใช้จริงที่ไหน
+      BETTER_AUTH_SECRET: ci-placeholder-not-a-real-secret-0000000000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # PageProps<"/route"> ต้องมี route types ก่อน typecheck
+      - run: npx next typegen
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
