@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SignInButton } from "@/components/auth-buttons";
+import { BellIcon, CheckCircleIcon } from "@/components/icons";
 import { getCurrentUser } from "@/lib/auth";
 import { getSenderAddress } from "@/lib/mail";
 import { getPrefs } from "@/lib/prefs";
@@ -38,10 +39,7 @@ async function SettingsContent({ searchParams }: Pick<PageProps<"/settings">, "s
       <div className="space-y-5 rounded-3xl border border-white/[0.08] bg-zinc-900/55 p-6 sm:p-8">
         <div className="flex items-start gap-4">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/25">
-            <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M13.73 21a2 2 0 0 1-3.46 0" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <BellIcon className="h-6 w-6" strokeWidth={1.8} />
           </span>
           <div className="space-y-2">
             <h2 className="text-lg font-bold text-zinc-50">รับอีเมลทันทีเมื่อมีเกมแจกฟรีใหม่</h2>
@@ -70,10 +68,7 @@ async function SettingsContent({ searchParams }: Pick<PageProps<"/settings">, "s
     <div className="space-y-6">
       {params.welcome && (
         <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
-          <svg className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="m9 12 2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <CheckCircleIcon className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
           <p className="leading-relaxed">
             ยินดีต้อนรับ! ตอนนี้ตั้งไว้ให้แจ้งเตือน FULL GAME ของ Steam กับ Epic ก่อน เลือกร้านอื่นเพิ่มได้ด้านล่าง
             แล้วกด &quot;บันทึก&quot;

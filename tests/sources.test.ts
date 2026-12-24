@@ -84,6 +84,34 @@ describe("normalizeGamerPower (ข้อมูลจริง)", () => {
     expect(() => normalizeGamerPower({ foo: 1 })).toThrow();
     expect(() => normalizeGamerPower("oops")).toThrow();
   });
+
+  const good = {
+    id: 1,
+    title: "Good Game (Steam) Giveaway",
+    platforms: "PC, Steam",
+    type: "Game",
+    status: "Active",
+    open_giveaway_url: "https://www.gamerpower.com/open/good-game",
+  };
+
+  it("รายการที่ช่องหลักหาย / ลิงก์ไม่ใช่ http → ข้ามเฉพาะชิ้นนั้น รายการอื่นยังได้", () => {
+    const items = normalizeGamerPower([
+      good,
+      null,
+      { ...good, id: 2, title: undefined },
+      { ...good, id: 3, open_giveaway_url: "javascript:alert(1)" },
+      { ...good, id: 4, image: "data:text/html,x", thumbnail: "https://img.example/t.jpg" },
+    ]);
+    expect(items.map((i) => i.sourceId)).toEqual(["1", "4"]);
+    expect(items[0].title).toBe("Good Game");
+    expect(items[1].image).toBe("https://img.example/t.jpg");
+  });
+
+  it("อ่านไม่ได้เลยทั้งชุด (รูปแบบ API เปลี่ยน) → error ไม่ใช่ลิสต์ว่าง (กันของทั้งหมดถูกทำให้หมดอายุ)", () => {
+    expect(() => normalizeGamerPower([{ ...good, title: undefined }, { foo: 1 }])).toThrow();
+    // ทุกชิ้นอ่านได้แต่ไม่ใช่ร้านที่ติดตาม = ไม่มีของจริง ๆ
+    expect(normalizeGamerPower([{ ...good, platforms: "Android" }])).toEqual([]);
+  });
 });
 
 describe("normalizeEpic (ข้อมูลจริง)", () => {
@@ -106,6 +134,12 @@ describe("normalizeEpic (ข้อมูลจริง)", () => {
     const clone = structuredClone(epicFixture);
     for (const el of clone.data.Catalog.searchStore.elements) el.promotions = null;
     expect(normalizeEpic(clone)).toEqual([]);
+  });
+
+  it("อ่านไม่ได้เลยทั้งชุด (รูปแบบ API เปลี่ยน) → error ไม่ใช่ลิสต์ว่าง", () => {
+    const wrap = (elements: unknown[]) => ({ data: { Catalog: { searchStore: { elements } } } });
+    expect(() => normalizeEpic(wrap([{ name: "renamed field" }, null]))).toThrow();
+    expect(normalizeEpic(wrap([]))).toEqual([]);
   });
 
   it("ส่วนลดไม่ใช่ 100% → ไม่นับ", () => {

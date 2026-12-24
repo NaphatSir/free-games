@@ -8,6 +8,13 @@ import * as schema from "./schema";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type DB = PgDatabase<any, typeof schema>;
 
+/**
+ * true = `next build` ในเครื่องที่ไม่มี DATABASE_URL → `db` เป็น pool เปล่าที่ไม่เชื่อมต่อ ห้าม query
+ * (โค้ดที่ทำงานตอน build ได้ เช่น metadata ของหน้าแรก ต้องเช็กค่านี้ก่อนอ่านฐานข้อมูล)
+ */
+export const isBuildPlaceholderDb =
+  !process.env.DATABASE_URL && !process.env.VERCEL && process.env.NEXT_PHASE === "phase-production-build";
+
 async function createDb(): Promise<DB> {
   const url = process.env.DATABASE_URL;
   if (url) {
@@ -19,7 +26,7 @@ async function createDb(): Promise<DB> {
   if (process.env.VERCEL) {
     throw new Error("ยังไม่ได้ตั้งค่า DATABASE_URL บน Vercel");
   }
-  if (process.env.NEXT_PHASE === "phase-production-build") {
+  if (isBuildPlaceholderDb) {
     // ตอน build ไม่มีหน้าไหน query จริง (หน้าที่ใช้ DB อ่านตอนมีคนเปิดเท่านั้น)
     // และ build ใช้หลาย worker พร้อมกัน → ไม่เปิด PGlite (ไฟล์เดียวกันเปิดซ้อนกันไม่ได้)
     const { Pool } = await import("pg");

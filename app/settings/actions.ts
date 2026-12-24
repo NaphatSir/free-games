@@ -11,6 +11,7 @@ import { getUsdRates } from "@/lib/exchange-rate";
 import { getMailer } from "@/lib/mail";
 import { getPrefs, parsePrefsForm, savePrefs } from "@/lib/prefs";
 import { getSiteUrl } from "@/lib/site";
+import { DEFAULT_STORES } from "@/lib/stores";
 
 export interface ActionState {
   ok: boolean;
@@ -53,7 +54,7 @@ export async function sendTestEmail(_prev: ActionState | null): Promise<ActionSt
     .where(
       and(
         eq(giveaways.status, "active"),
-        inArray(giveaways.store, prefs.stores.length ? prefs.stores : ["steam", "epic"]),
+        inArray(giveaways.store, prefs.stores.length ? prefs.stores : DEFAULT_STORES),
       ),
     )
     .orderBy(desc(giveaways.activeSince))
@@ -65,23 +66,14 @@ export async function sendTestEmail(_prev: ActionState | null): Promise<ActionSt
     return { ok: false, message: "ยังไม่มีข้อมูลเกมในระบบ รอให้ระบบดึงข้อมูลรอบแรกก่อน" };
   }
 
-  const siteUrl = getSiteUrl();
   const email = renderDigest({
     items,
     rates: await getUsdRates(),
-    siteUrl,
-    unsubscribeUrl: `${siteUrl}/unsubscribe?token=${encodeURIComponent(prefs.unsubscribeToken)}`,
+    siteUrl: getSiteUrl(),
+    unsubscribeToken: prefs.unsubscribeToken,
   });
   try {
-    await getMailer().send({
-      to: user.email,
-      ...email,
-      subject: `[ทดสอบ] ${email.subject}`,
-      headers: {
-        "List-Unsubscribe": `<${siteUrl}/api/unsubscribe?token=${encodeURIComponent(prefs.unsubscribeToken)}>`,
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-      },
-    });
+    await getMailer().send({ to: user.email, ...email, subject: `[ทดสอบ] ${email.subject}` });
   } catch (err) {
     console.error("[settings] ส่งเมลทดสอบไม่สำเร็จ", err);
     return { ok: false, message: "ส่งเมลไม่สำเร็จ ลองใหม่ภายหลัง" };

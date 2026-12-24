@@ -4,15 +4,18 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { CurrencyPicker } from "@/components/currency-picker";
 import { GiveawayBrowser } from "@/components/giveaway-browser";
+import { BellIcon, ClockIcon } from "@/components/icons";
 import { getGiveawayListing } from "@/lib/giveaways";
 import { buildPageMetadata, DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_NAME } from "@/lib/metadata";
 import { getOgSummary } from "@/lib/og-summary";
+import { STORE_COUNT, STORE_LIST_TEXT } from "@/lib/stores";
 
 export async function generateMetadata(
   _props: PageProps<"/">,
   parent: ResolvingMetadata,
 ): Promise<Metadata> {
-  await connection();
+  // getOgSummary เป็น 'use cache' — ห้ามอ่าน request / connection() ตรงนี้
+  // ไม่งั้น metadata ทั้งชุด (รวม icon, og:image) จะไม่อยู่ใน <head> ของ HTML ชุดแรก
   const summary = await getOgSummary();
 
   const title =
@@ -22,7 +25,7 @@ export async function generateMetadata(
 
   const description =
     summary.activeCount > 0 && summary.activeStoreText
-      ? `อัปเดตสดจาก 7 ร้านเกม PC: ${summary.activeStoreText} กดรับเก็บเข้าคลังฟรีก่อนหมดเวลา พร้อมแจ้งเตือนทางอีเมล`
+      ? `อัปเดตสดจาก ${STORE_COUNT} ร้านเกม PC: ${summary.activeStoreText} กดรับเก็บเข้าคลังฟรีก่อนหมดเวลา พร้อมแจ้งเตือนทางอีเมล`
       : DEFAULT_DESCRIPTION;
 
   return buildPageMetadata({ title, description, path: "/", parent });
@@ -45,7 +48,7 @@ export default function Home() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
               </span>
-              อัปเดตอัตโนมัติทุก 6 ชั่วโมง · 7 ร้านเกม PC
+              {`อัปเดตอัตโนมัติทุก 6 ชั่วโมง · ${STORE_COUNT} ร้านเกม PC`}
             </div>
 
             <h1 className="text-3xl font-bold tracking-tight text-zinc-50 sm:text-4xl">
@@ -56,7 +59,7 @@ export default function Home() {
             </h1>
 
             <p className="max-w-2xl text-sm leading-relaxed text-zinc-400 sm:text-base">
-              รวมเกม PC และ DLC ที่แจกฟรีจาก Steam, Epic, GOG, itch.io, Ubisoft, EA และ Battle.net
+              {`รวมเกม PC และ DLC ที่แจกฟรีจาก ${STORE_LIST_TEXT} `}
               เข้าสู่ระบบด้วย Gmail เพื่อรับแจ้งเตือนทันทีเมื่อมีของใหม่ในร้านที่คุณเลือก
             </p>
           </div>
@@ -67,10 +70,7 @@ export default function Home() {
               href="/settings"
               className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-300 transition hover:border-emerald-400/50 hover:bg-emerald-500/20 hover:text-emerald-200"
             >
-              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
-                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" strokeLinecap="round" strokeLinejoin="round" />
-                <path d="M13.73 21a2 2 0 0 1-3.46 0" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <BellIcon className="h-4 w-4" strokeWidth={1.8} />
               ตั้งแจ้งเตือนอีเมล
             </Link>
           </div>
@@ -91,10 +91,7 @@ async function Listing() {
     return (
       <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/[0.1] bg-zinc-900/30 px-6 py-14 text-center">
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-800/80 text-emerald-400 ring-1 ring-white/10">
-          <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v5l3 2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <ClockIcon className="h-6 w-6" strokeWidth={1.8} />
         </span>
         <p className="font-medium text-zinc-200">ยังไม่มีข้อมูลเกมฟรีในระบบ</p>
         <p className="max-w-md text-sm text-zinc-400">

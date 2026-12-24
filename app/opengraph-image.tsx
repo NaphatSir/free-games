@@ -4,6 +4,7 @@ import { ImageResponse } from "next/og";
 import { connection } from "next/server";
 import { OG_IMAGE_ALT } from "@/lib/metadata";
 import { getOgSummary, type StoreCount } from "@/lib/og-summary";
+import { STORE_COUNT } from "@/lib/stores";
 
 export const alt = OG_IMAGE_ALT;
 
@@ -156,7 +157,7 @@ function FallbackPanel({ logoSrc }: { logoSrc: string }) {
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={logoSrc} width={176} height={176} alt="" style={{ borderRadius: 32 }} />
-      <span style={{ fontSize: 22, fontWeight: 700, color: "#a7f3d0" }}>7 ร้านเกม PC ชั้นนำ</span>
+      <span style={{ fontSize: 22, fontWeight: 700, color: "#a7f3d0" }}>{`${STORE_COUNT} ร้านเกม PC ชั้นนำ`}</span>
     </div>
   );
 }
@@ -317,7 +318,7 @@ export default async function Image() {
                 lineHeight: 1.4,
               }}
             >
-              เช็กครบ 7 ร้านในที่เดียว · แจ้งเตือนทางอีเมลเมื่อมีของใหม่
+              {`เช็กครบ ${STORE_COUNT} ร้านในที่เดียว · แจ้งเตือนทางอีเมลเมื่อมีของใหม่`}
             </div>
 
             <div style={{ display: "flex", gap: 12 }}>

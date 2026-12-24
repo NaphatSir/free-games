@@ -54,6 +54,10 @@ function mapType(type: string): GiveawayType | null {
   return null;
 }
 
+function httpUrl(value: unknown): string | null {
+  return typeof value === "string" && /^https?:\/\//i.test(value) ? value : null;
+}
+
 function cleanText(value: string | undefined): string | null {
   if (!value) return null;
   const text = value.replace(/<br\s*\/?>/gi, "\n").replace(/\r\n/g, "\n").trim();
@@ -64,6 +68,8 @@ function cleanText(value: string | undefined): string | null {
  * แปลงคำตอบของ GamerPower
  * - ไม่เจอของเลย GamerPower ตอบ {"status":0,...} (ไม่ใช่ array) → นับเป็น "ไม่มีของ" ไม่ใช่ error
  * - รูปแบบอื่นที่ไม่รู้จัก → throw
+ * - รายการที่ช่องหลักหาย/ผิดชนิด → ข้ามเฉพาะชิ้นนั้น แต่ถ้าอ่านไม่ได้เลยทั้งชุด (รูปแบบ API เปลี่ยน) → throw
+ *   เพราะถ้าคืนลิสต์ว่าง รอบเช็กจะเข้าใจว่า "ไม่มีของ" แล้วทำให้ของทุกชิ้นหมดอายุ
  */
 export function normalizeGamerPower(data: unknown): SourceItem[] {
   if (!Array.isArray(data)) {
@@ -73,8 +79,19 @@ export function normalizeGamerPower(data: unknown): SourceItem[] {
     throw new Error("GamerPower ตอบกลับในรูปแบบที่ไม่รู้จัก");
   }
   const items: SourceItem[] = [];
-  for (const raw of data as GamerPowerGiveaway[]) {
-    if (!raw || typeof raw.id !== "number" || typeof raw.platforms !== "string") continue;
+  let malformed = 0;
+  for (const raw of data as (Partial<GamerPowerGiveaway> | null)[]) {
+    const url = httpUrl(raw?.open_giveaway_url);
+    if (
+      !raw ||
+      typeof raw.id !== "number" ||
+      typeof raw.platforms !== "string" ||
+      typeof raw.title !== "string" ||
+      !url
+    ) {
+      malformed++;
+      continue;
+    }
     if (raw.status && raw.status.toLowerCase() !== "active") continue;
     const store = storeFromPlatforms(raw.platforms);
     const type = mapType(raw.type ?? "");
@@ -88,14 +105,15 @@ export function normalizeGamerPower(data: unknown): SourceItem[] {
       title: cleanTitle(raw.title),
       description: cleanText(raw.description),
       worth,
-      image: raw.image || raw.thumbnail || null,
-      url: raw.open_giveaway_url,
+      image: httpUrl(raw.image) ?? httpUrl(raw.thumbnail),
+      url,
       instructions: cleanText(raw.instructions),
       startsAt: parseDate(raw.published_date),
       endsAt: parseDate(raw.end_date),
       status: "active",
     });
   }
+  if (malformed > 0 && malformed === data.length) throw new Error("GamerPower ตอบกลับในรูปแบบที่ไม่รู้จัก");
   return items;
 }
 

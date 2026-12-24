@@ -1,6 +1,7 @@
 import type { Metadata, ResolvingMetadata } from "next";
+import { ArrowUpRightIcon, InfoIcon, KeyIcon } from "@/components/icons";
 import { buildPageMetadata } from "@/lib/metadata";
-import { STORES } from "@/lib/stores";
+import { STORE_COUNT, STORE_LIST_TEXT, STORES } from "@/lib/stores";
 
 export function generateMetadata(
   _props: PageProps<"/guide">,
@@ -8,8 +9,7 @@ export function generateMetadata(
 ): Promise<Metadata> {
   return buildPageMetadata({
     title: "วิธีรับเกมแต่ละร้าน — เกมฟรี",
-    description:
-      "คู่มือสมัครบัญชีและกดรับเกมแจกฟรีเก็บถาวรจาก 7 ร้านเกม PC: Steam, Epic, GOG, itch.io, Ubisoft, EA และ Battle.net",
+    description: `คู่มือสมัครบัญชีและกดรับเกมแจกฟรีเก็บถาวรจาก ${STORE_COUNT} ร้านเกม PC: ${STORE_LIST_TEXT}`,
     path: "/guide",
     parent,
   });
@@ -20,7 +20,7 @@ export default function GuidePage() {
     <main className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:py-10">
       <section className="space-y-4 rounded-3xl border border-white/[0.08] bg-zinc-900/45 p-6 sm:p-8">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
-          คู่มือผู้เริ่มต้น · 7 ร้านเกม PC
+          {`คู่มือผู้เริ่มต้น · ${STORE_COUNT} ร้านเกม PC`}
         </span>
         <h1 className="text-3xl font-bold tracking-tight text-zinc-50">วิธีรับเกมแต่ละร้าน</h1>
         <p className="leading-relaxed text-zinc-400">
@@ -44,10 +44,7 @@ export default function GuidePage() {
 
       <div className="flex items-start gap-3.5 rounded-2xl border border-sky-400/20 bg-sky-500/[0.07] p-4 text-sm text-zinc-300">
         <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-300 ring-1 ring-sky-400/25">
-          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 16v-4M12 8h.01" strokeLinecap="round" />
-          </svg>
+          <InfoIcon className="h-4 w-4" />
         </span>
         <p className="leading-relaxed">
           <strong className="font-semibold text-zinc-100">ทิปส์รวมคลังเกม:</strong> ถ้าไม่อยากเปิดหลายโปรแกรม{" "}
@@ -95,9 +92,7 @@ export default function GuidePage() {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-zinc-950/70 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-emerald-400/40 hover:text-emerald-300"
               >
                 <span>สมัคร / Login {store.name}</span>
-                <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                  <path d="M7 17 17 7M9 7h8v8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                <ArrowUpRightIcon className="h-3.5 w-3.5" />
               </a>
             </div>
 
@@ -122,10 +117,7 @@ export default function GuidePage() {
       <section className="space-y-2.5 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.06] p-5 sm:p-6">
         <div className="flex items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/25">
-            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-              <circle cx="7.5" cy="15.5" r="4.5" />
-              <path d="m21 2-9.6 9.6M15.5 7.5 19 11" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <KeyIcon className="h-4 w-4" />
           </span>
           <h2 className="text-lg font-bold text-zinc-50">กรณีได้มาเป็น Steam key</h2>
         </div>

@@ -6,6 +6,8 @@
 - ข้อมูลมาจาก [GamerPower API](https://www.gamerpower.com/api-read) และ endpoint เกมฟรีของ Epic (เวลาแม่นยำ และรู้ล่วงหน้าว่าสัปดาห์หน้าแจกอะไร)
 - ราคาเดิมแสดงเป็นเงินบาท เลือกเป็น USD / EUR / GBP / JPY / SGD ได้จากหน้าแรก (จำไว้ในเบราว์เซอร์) ส่วนในอีเมลเป็นเงินบาทเสมอ ราคาที่มี `≈` แปลงด้วยเรตรายวันของ [Frankfurter](https://frankfurter.dev) ไม่ใช่ราคาขายจริงในประเทศนั้น
 - เช็กของใหม่ทุก 6 ชั่วโมง (Vercel schedule เวลาไทย 05:05, 11:05, 17:05, 23:05) ถ้าเจอหลายชิ้นในรอบเดียวกันจะรวมเป็นอีเมลเดียว และไม่ส่งชิ้นเดิมซ้ำ
+- ไม่อยากใช้อีเมลก็ติดตามผ่าน RSS ได้ที่ `/feed.xml` (ไม่ต้อง login)
+- หน้าแรก: ตัวกรอง (ประเภท / ร้าน / เรียงลำดับ / คำค้น) อยู่ใน URL จึงรีเฟรชหรือแชร์ลิงก์ได้ ติ๊ก "รับแล้ว" บนการ์ดเพื่อจำว่าเกมไหนเก็บไปแล้ว (จำไว้ในเบราว์เซอร์ ไม่ส่งขึ้น server) และมีแถบเตือนเมื่อแหล่งข้อมูลไหนดึงไม่สำเร็จติดกันเกิน 13 ชั่วโมง
 
 ## สแตก
 
@@ -39,6 +41,8 @@ npm run dev                  # http://localhost:3000
 | `npm run typecheck` / `npm run lint` | เช็ก type / ESLint |
 | `npm run build` | migrate ฐานข้อมูล (ถ้ามี `DATABASE_URL`) แล้ว build |
 | `npm run db:generate` | แก้ `lib/db/schema.ts` แล้วรันเพื่อสร้างไฟล์ migration ใหม่ใน `drizzle/` |
+
+GitHub Actions (`.github/workflows/ci.yml`) รัน test → typecheck → lint → build ชุดเดียวกันนี้ทุก push เข้า `main` และทุก pull request โดยไม่ต้องตั้ง secret
 
 ## ตั้งค่าบัญชีที่ต้องใช้ (ทำครั้งเดียว)
 
@@ -77,6 +81,9 @@ npm run dev                  # http://localhost:3000
 free-games/
 ├── app/
 │   ├── page.tsx                  # หน้าแรก: การ์ด + ตัวกรองร้าน/ประเภท + "Epic กำลังจะแจก" (อ่านจาก DB)
+│   ├── error.tsx, global-error.tsx, not-found.tsx   # หน้าเมื่อโหลดไม่สำเร็จ / ไม่พบหน้า
+│   ├── feed.xml/                 # RSS ของรายการที่กำลังแจก
+│   ├── robots.ts, sitemap.ts     # สำหรับ search engine (กันหน้า /settings, /unsubscribe, /api)
 │   ├── guide/                    # วิธีรับเกม/ลงเกมแต่ละร้าน
 │   ├── settings/                 # ต้อง login: เลือกร้าน/ประเภท, เปิด-ปิดเมล, ส่งเมลทดสอบ, ลบบัญชี
 │   ├── privacy/                  # เก็บข้อมูลอะไรบ้าง
@@ -86,17 +93,22 @@ free-games/
 │       ├── cron/check/           # รอบเช็ก (Vercel schedule เรียกทุก 6 ชั่วโมง)
 │       ├── dev/login/            # login จำลองตอน dev (DEV_LOGIN=1) — production ตอบ 404
 │       └── unsubscribe/          # one-click unsubscribe (List-Unsubscribe-Post)
-├── components/                   # การ์ดเกม, ตัวกรอง, ปุ่ม login
+├── components/                   # การ์ดเกม, ตัวกรอง, ปุ่ม login, ไอคอน (icons.tsx)
 ├── lib/
 │   ├── stores.ts                 # 7 ร้าน + กฎแปลง platform + คู่มือภาษาไทย (เพิ่ม/ตัดร้านแก้ที่นี่ที่เดียว)
 │   ├── sources/                  # ดึงข้อมูล GamerPower / Epic → รูปแบบกลาง → รวมเกมซ้ำ
 │   ├── check.ts                  # รอบเช็ก: บันทึก DB, หมดอายุ, ส่งเมล
 │   ├── exchange-rate.ts          # ดึงเรตแลกเปลี่ยน (cache รายวัน, ดึงไม่ได้ใช้เรตสำรอง)
 │   ├── currency.ts               # สกุลเงินที่เลือกได้ + แปลงราคา (เพิ่มสกุลแก้ที่นี่ที่เดียว)
+│   ├── filters.ts                # ตัวกรองของหน้าแรก ↔ query string
+│   ├── claimed.ts, use-claimed.ts, local-store.ts   # เครื่องหมาย "รับแล้ว" + ค่าที่จำในเบราว์เซอร์ (localStorage)
+│   ├── source-health.ts          # แหล่งข้อมูลไหนดึงไม่สำเร็จนานเกินไป (แถบเตือนบนหน้าแรก)
+│   ├── feed.ts                   # สร้าง RSS
 │   ├── db/                       # schema (Drizzle) + การเชื่อมต่อ
 │   ├── auth.ts, prefs.ts, mail.ts, email-template.ts
 ├── drizzle/                      # ไฟล์ migration (สร้างด้วย npm run db:generate)
 ├── scripts/migrate.mjs           # migrate ตอน build
 ├── tests/                        # Vitest + fixtures/ (ข้อมูลจริงจาก GamerPower/Epic)
+├── .github/workflows/ci.yml      # CI: test, typecheck, lint, build
 └── vercel.json                   # schedule ทุก 6 ชั่วโมง
 ```

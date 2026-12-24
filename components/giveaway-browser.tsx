@@ -1,16 +1,31 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { GiveawayCard } from "@/components/giveaway-card";
+import { AlertIcon, CalendarIcon, CheckIcon, CloseIcon, SearchIcon, SortIcon } from "@/components/icons";
 import { sumWorth, worthInUsd } from "@/lib/currency";
+import {
+  DEFAULT_FILTERS,
+  parseFilters,
+  toggleStore,
+  TYPE_FILTERS,
+  withFilters,
+  type Filters,
+  type SortMode,
+} from "@/lib/filters";
 import { hasEnded, remainingSortMs } from "@/lib/format";
 import type { GiveawayListing } from "@/lib/giveaways";
-import { STORES, TYPE_LABELS, type GiveawayType, type StoreKey } from "@/lib/stores";
+import { staleSources } from "@/lib/source-health";
+import { STORES, TYPE_LABELS, type StoreKey } from "@/lib/stores";
+import { setHideClaimed, toggleClaimed, useClaimed, useHideClaimed } from "@/lib/use-claimed";
 import { useCurrency } from "@/lib/use-currency";
 import { useNow } from "@/lib/use-now";
 
-type TypeFilter = "all" | GiveawayType;
-type SortMode = "newest" | "ending-soon" | "price-desc";
+/** การ์ดแถวบนสุด (3 คอลัมน์) โหลดรูปทันที — ที่เหลือโหลดเมื่อเลื่อนมาถึง */
+const EAGER_IMAGE_COUNT = 3;
+/** รอให้หยุดพิมพ์/กดก่อนค่อยเขียน URL — เบราว์เซอร์จำกัดจำนวนครั้งที่เรียก history API ได้ */
+const URL_SYNC_DELAY_MS = 250;
 
 interface Props {
   listing: GiveawayListing;
@@ -19,12 +34,35 @@ interface Props {
 }
 
 export function GiveawayBrowser({ listing, serverNow }: Props) {
-  const [stores, setStores] = useState<Set<StoreKey>>(new Set());
-  const [type, setType] = useState<TypeFilter>("game");
-  const [sort, setSort] = useState<SortMode>("newest");
-  const [query, setQuery] = useState("");
+  // ตัวกรองเริ่มจาก query string (ลิงก์ที่แชร์ / รีเฟรช) แล้วอยู่ใน state — URL เป็นเงาของ state
+  const urlSearch = useSearchParams().toString();
+  const [filters, setFilters] = useState<Filters>(() => parseFilters(new URLSearchParams(urlSearch)));
+  const { type, stores, sort, query } = filters;
   const currency = useCurrency();
+  const claimed = useClaimed();
+  const hideClaimed = useHideClaimed();
   const now = useNow(serverNow);
+
+  // เขียนตัวกรองลง URL ด้วย replaceState: ไม่เพิ่มประวัติ ไม่โหลดหน้าใหม่
+  // urlSearch อยู่ใน deps → URL ถูกเปลี่ยนจากที่อื่น (เช่น กดเมนู "เกมฟรี") ก็เขียนกลับให้ตรงกับที่แสดงอยู่
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const next = withFilters(window.location.search, filters);
+      if (next === window.location.search.slice(1)) return;
+      try {
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${next ? `?${next}` : ""}${window.location.hash}`,
+        );
+      } catch {
+        // เบราว์เซอร์ปฏิเสธเมื่อเรียกถี่เกิน — รอบถัดไปค่อยเขียนใหม่
+      }
+    }, URL_SYNC_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [filters, urlSearch]);
+
+  const stale = useMemo(() => staleSources(listing.sources, now), [listing.sources, now]);
 
   // เกม Epic ที่หมดเวลาระหว่างรอบเช็ก → ซ่อนทันที (กดไปก็รับไม่ได้แล้ว)
   const ongoing = useMemo(
@@ -53,17 +91,28 @@ export function GiveawayBrowser({ listing, serverNow }: Props) {
 
   const normalizedQuery = query.trim().toLowerCase();
 
+  const matching = useMemo(
+    () =>
+      ongoing.filter(
+        (item) =>
+          (type === "all" || item.type === type) &&
+          (stores.length === 0 || stores.includes(item.store)) &&
+          (!normalizedQuery || item.title.toLowerCase().includes(normalizedQuery)),
+      ),
+    [normalizedQuery, ongoing, stores, type],
+  );
+
+  const claimedCount = useMemo(
+    () => matching.reduce((count, item) => count + (claimed.has(item.id) ? 1 : 0), 0),
+    [claimed, matching],
+  );
+
   const visible = useMemo(() => {
-    const filtered = ongoing.filter(
-      (item) =>
-        (type === "all" || item.type === type) &&
-        (stores.size === 0 || stores.has(item.store)) &&
-        (!normalizedQuery || item.title.toLowerCase().includes(normalizedQuery)),
-    );
+    const shown = hideClaimed ? matching.filter((item) => !claimed.has(item.id)) : matching;
 
-    if (sort === "newest") return filtered;
+    if (sort === "newest") return shown;
 
-    return [...filtered].sort((a, b) => {
+    return [...shown].sort((a, b) => {
       if (sort === "ending-soon") {
         return remainingSortMs(a.endsAt, a.sources, now) - remainingSortMs(b.endsAt, b.sources, now);
       }
@@ -71,7 +120,7 @@ export function GiveawayBrowser({ listing, serverNow }: Props) {
       const priceB = worthInUsd(b.worth, listing.rates) ?? -1;
       return priceB - priceA;
     });
-  }, [listing.rates, normalizedQuery, now, ongoing, sort, stores, type]);
+  }, [claimed, hideClaimed, listing.rates, matching, now, sort]);
 
   const totalWorth = useMemo(
     () =>
@@ -83,37 +132,57 @@ export function GiveawayBrowser({ listing, serverNow }: Props) {
     [currency, listing.rates, visible],
   );
 
-  function toggleStore(key: StoreKey) {
-    setStores((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  function update(patch: Partial<Filters>) {
+    setFilters((prev) => ({ ...prev, ...patch }));
+  }
+
+  function selectStore(key: StoreKey) {
+    setFilters((prev) => ({ ...prev, stores: toggleStore(prev.stores, key) }));
   }
 
   function resetFilters() {
-    setStores(new Set());
-    setType("all");
-    setSort("newest");
-    setQuery("");
+    setFilters({ ...DEFAULT_FILTERS, type: "all" });
+    setHideClaimed(false);
   }
 
-  const hasCustomFilter = stores.size > 0 || normalizedQuery.length > 0 || sort !== "newest";
+  const hasCustomFilter =
+    stores.length > 0 || normalizedQuery.length > 0 || sort !== DEFAULT_FILTERS.sort || hideClaimed;
 
   return (
     <div className="space-y-12">
       <section className="space-y-5">
+        {stale.length > 0 && (
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-2xl border border-amber-400/25 bg-amber-500/[0.08] px-4 py-3 text-amber-100"
+          >
+            <AlertIcon className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" strokeWidth={1.8} />
+            <div className="space-y-1 text-xs leading-relaxed text-amber-200/85">
+              <p className="text-sm font-semibold text-amber-100">ข้อมูลบางแหล่งอาจไม่เป็นปัจจุบัน</p>
+              <ul>
+                {stale.map((s) => (
+                  <li key={s.source}>
+                    <span className="font-medium text-amber-100">{s.label}</span>
+                    {s.lastSuccessText ? ` — ดึงสำเร็จล่าสุด ${s.lastSuccessText}` : " — ยังดึงข้อมูลไม่สำเร็จ"}
+                  </li>
+                ))}
+              </ul>
+              <p>ของจากแหล่งนี้อาจหมดเขตไปแล้วหรือยังไม่ครบ ระบบจะลองดึงใหม่ในรอบถัดไป</p>
+            </div>
+          </div>
+        )}
+
         <div className="space-y-3.5 rounded-2xl border border-white/[0.08] bg-zinc-900/55 p-3.5 shadow-lg shadow-black/20 backdrop-blur-sm sm:p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex w-full items-center gap-1 rounded-xl border border-white/[0.07] bg-zinc-950/80 p-1 sm:inline-flex sm:w-fit">
-              {(["game", "loot", "all"] as const).map((t) => {
+              {TYPE_FILTERS.map((t) => {
                 const active = type === t;
                 return (
                   <button
                     key={t}
                     type="button"
-                    onClick={() => setType(t)}
+                    onClick={() => update({ type: t })}
+                    aria-pressed={active}
                     className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition sm:flex-none sm:px-3 sm:text-sm ${
                       active
                         ? "bg-emerald-500 text-zinc-950 shadow-sm shadow-emerald-500/25"
@@ -134,21 +203,11 @@ export function GiveawayBrowser({ listing, serverNow }: Props) {
             </div>
 
             <div className="relative w-full sm:max-w-xs">
-              <svg
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                aria-hidden="true"
-              >
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-3.5-3.5" strokeLinecap="round" />
-              </svg>
+              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
               <input
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => update({ query: e.target.value })}
                 placeholder="ค้นหาชื่อเกมหรือ DLC…"
                 aria-label="ค้นหาชื่อเกมหรือ DLC"
                 className="w-full rounded-xl border border-white/[0.08] bg-zinc-950/80 py-2 pl-9 pr-8 text-sm text-zinc-100 placeholder:text-zinc-500 transition focus:border-emerald-400/50 focus:outline-none focus:ring-2 focus:ring-emerald-400/20"
@@ -156,13 +215,11 @@ export function GiveawayBrowser({ listing, serverNow }: Props) {
               {query && (
                 <button
                   type="button"
-                  onClick={() => setQuery("")}
+                  onClick={() => update({ query: "" })}
                   aria-label="ล้างคำค้นหา"
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-0.5 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
                 >
-                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                    <path d="M18 6 6 18M6 6l12 12" strokeLinecap="round" />
-                  </svg>
+                  <CloseIcon className="h-4 w-4" />
                 </button>
               )}
             </div>
@@ -171,9 +228,10 @@ export function GiveawayBrowser({ listing, serverNow }: Props) {
           <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-3">
             <button
               type="button"
-              onClick={() => setStores(new Set())}
+              onClick={() => update({ stores: [] })}
+              aria-pressed={stores.length === 0}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${
-                stores.size === 0
+                stores.length === 0
                   ? "border-zinc-100 bg-zinc-100 text-zinc-950 shadow-sm"
                   : "border-white/[0.1] bg-zinc-950/60 text-zinc-300 hover:border-white/25 hover:text-white"
               }`}
@@ -182,12 +240,13 @@ export function GiveawayBrowser({ listing, serverNow }: Props) {
             </button>
             {STORES.map((s) => {
               const count = counts.get(s.key) ?? 0;
-              const active = stores.has(s.key);
+              const active = stores.includes(s.key);
               return (
                 <button
                   key={s.key}
                   type="button"
-                  onClick={() => toggleStore(s.key)}
+                  onClick={() => selectStore(s.key)}
+                  aria-pressed={active}
                   className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${
                     active
                       ? "border-emerald-400/60 bg-emerald-500/15 text-emerald-200 ring-1 ring-emerald-400/25"
@@ -220,6 +279,22 @@ export function GiveawayBrowser({ listing, serverNow }: Props) {
                 </strong>
               </span>
             )}
+            {(claimedCount > 0 || hideClaimed) && (
+              <button
+                type="button"
+                onClick={() => setHideClaimed(!hideClaimed)}
+                aria-pressed={hideClaimed}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium transition ${
+                  hideClaimed
+                    ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                    : "border-white/[0.1] bg-zinc-950/60 text-zinc-300 hover:border-white/25 hover:text-white"
+                }`}
+              >
+                <CheckIcon className="h-3 w-3" strokeWidth={3} />
+                ซ่อนที่รับแล้ว
+                <span className="tabular-nums opacity-70">{claimedCount}</span>
+              </button>
+            )}
             {hasCustomFilter && (
               <button
                 type="button"
@@ -232,14 +307,12 @@ export function GiveawayBrowser({ listing, serverNow }: Props) {
           </div>
 
           <label className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-zinc-900/70 px-2.5 py-1.5 text-xs text-zinc-400 transition hover:border-white/20">
-            <svg className="h-3.5 w-3.5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-              <path d="M3 6h18M6 12h12M10 18h4" strokeLinecap="round" />
-            </svg>
+            <SortIcon className="h-3.5 w-3.5 text-zinc-400" />
             <span>เรียงตาม</span>
             <select
               value={sort}
               aria-label="เรียงลำดับรายการ"
-              onChange={(event) => setSort(event.target.value as SortMode)}
+              onChange={(event) => update({ sort: event.target.value as SortMode })}
               className="cursor-pointer bg-transparent font-medium text-zinc-100 focus:outline-none"
             >
               <option value="newest" className="bg-zinc-900 text-zinc-100">
@@ -258,10 +331,7 @@ export function GiveawayBrowser({ listing, serverNow }: Props) {
         {visible.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/[0.1] bg-zinc-900/30 px-6 py-14 text-center">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-800/80 text-zinc-400 ring-1 ring-white/10">
-              <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-3.5-3.5" strokeLinecap="round" />
-              </svg>
+              <SearchIcon className="h-6 w-6" strokeWidth={1.8} />
             </span>
             <p className="font-medium text-zinc-200">ไม่พบของแจกตามเงื่อนไขที่เลือก</p>
             <p className="text-sm text-zinc-400">ลองเลือกร้านอื่น เปลี่ยนประเภท หรือดูของแจกทั้งหมด</p>
@@ -275,8 +345,17 @@ export function GiveawayBrowser({ listing, serverNow }: Props) {
           </div>
         ) : (
           <div className="grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {visible.map((item) => (
-              <GiveawayCard key={item.id} item={item} currency={currency} rates={listing.rates} now={now} />
+            {visible.map((item, index) => (
+              <GiveawayCard
+                key={item.id}
+                item={item}
+                currency={currency}
+                rates={listing.rates}
+                now={now}
+                priority={index < EAGER_IMAGE_COUNT}
+                claimed={claimed.has(item.id)}
+                onToggleClaimed={() => toggleClaimed(item.id)}
+              />
             ))}
           </div>
         )}
@@ -286,10 +365,7 @@ export function GiveawayBrowser({ listing, serverNow }: Props) {
         <section className="space-y-5">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-400/25 bg-sky-500/10 text-sky-300">
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
-                <rect x="3" y="4" width="18" height="18" rx="3" />
-                <path d="M16 2v4M8 2v4M3 10h18" strokeLinecap="round" />
-              </svg>
+              <CalendarIcon className="h-5 w-5" strokeWidth={1.8} />
             </span>
             <div>
               <div className="flex items-center gap-2">

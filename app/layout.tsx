@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { Noto_Sans_Thai } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
+import { RssIcon } from "@/components/icons";
 import { NavLinks } from "@/components/nav-links";
 import { UserMenu } from "@/components/user-menu";
+import { FEED_PATH, FEED_TITLE } from "@/lib/feed";
 import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_NAME } from "@/lib/metadata";
 import { getSiteUrl } from "@/lib/site";
 import "./globals.css";
@@ -18,6 +20,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: DEFAULT_TITLE,
   description: DEFAULT_DESCRIPTION,
+  // ให้โปรแกรมอ่าน feed หา RSS เจอเองจากทุกหน้า
+  alternates: {
+    types: { "application/rss+xml": [{ url: FEED_PATH, title: FEED_TITLE }] },
+  },
   icons: {
     icon: [
       { url: "/logo-120x120.png", sizes: "120x120", type: "image/png" },
@@ -118,6 +124,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/privacy" className="transition hover:text-zinc-100">
                 ความเป็นส่วนตัว
               </Link>
+              <span className="text-zinc-700">·</span>
+              {/* ไฟล์ XML ไม่ใช่หน้าเว็บ → ใช้ <a> ธรรมดา (Link จะพยายาม prefetch เป็นหน้า) */}
+              <a href={FEED_PATH} className="inline-flex items-center gap-1 transition hover:text-zinc-100">
+                <RssIcon className="h-3.5 w-3.5" />
+                RSS
+              </a>
             </div>
           </div>
         </footer>

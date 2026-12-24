@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CheckIcon, ChevronDownIcon } from "@/components/icons";
 import { CURRENCIES, CURRENCY_CODES, type CurrencyCode } from "@/lib/currency";
 import { setCurrency, useCurrency } from "@/lib/use-currency";
 
@@ -145,16 +146,7 @@ export function CurrencyPicker() {
         <CountryFlag code={currency} />
         <span className="font-semibold text-zinc-50">{currency}</span>
         <span className="hidden text-zinc-400 sm:inline">· {current.name}</span>
-        <svg
-          className={`h-3.5 w-3.5 text-zinc-400 transition-transform duration-150 ${open ? "rotate-180 text-emerald-400" : ""}`}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          aria-hidden="true"
-        >
-          <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <ChevronDownIcon className={`h-3.5 w-3.5 text-zinc-400 transition-transform duration-150 ${open ? "rotate-180 text-emerald-400" : ""}`} />
       </button>
 
       {open && (
@@ -187,9 +179,7 @@ export function CurrencyPicker() {
                   </span>
                   <span className="text-xs font-medium text-zinc-500">{info.symbol}</span>
                   {selected && (
-                    <svg className="h-4 w-4 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} aria-hidden="true">
-                      <path d="m5 12 5 5L20 7" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
+                    <CheckIcon className="h-4 w-4 shrink-0 text-emerald-400" strokeWidth={2.4} />
                   )}
                 </button>
               </li>

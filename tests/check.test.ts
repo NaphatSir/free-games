@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeEach, describe, expect, it } from "vitest";
-import { runCheck, PENDING_RETRY_MS, type MailMessage } from "@/lib/check";
+import { MAIL_CONCURRENCY, runCheck, PENDING_RETRY_MS, type MailMessage } from "@/lib/check";
 import { FALLBACK_RATES } from "@/lib/currency";
 import type { DB } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
@@ -18,11 +18,22 @@ const at = (hours: number) => new Date(T0.getTime() + hours * HOUR);
 let db: DB;
 let sent: MailMessage[];
 let mailFails: boolean;
+/** หน่วงการส่งแต่ละฉบับ (ms) — ใช้ดูว่าส่งพร้อมกันกี่ฉบับ */
+let mailDelayMs: number;
+let sending: number;
+let peakSending: number;
+let onSaved: (() => void | Promise<void>) | undefined;
 
 const mailer = {
   async send(message: MailMessage) {
     if (mailFails) throw new Error("SMTP ล่ม");
-    sent.push(message);
+    peakSending = Math.max(peakSending, ++sending);
+    try {
+      if (mailDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, mailDelayMs));
+      sent.push(message);
+    } finally {
+      sending--;
+    }
   },
 };
 
@@ -33,6 +44,10 @@ beforeEach(async () => {
   db = pg as unknown as DB;
   sent = [];
   mailFails = false;
+  mailDelayMs = 0;
+  sending = 0;
+  peakSending = 0;
+  onSaved = undefined;
 });
 
 function item(
@@ -73,6 +88,7 @@ function check(now: Date, results: SourceResult[]) {
     rates: { ...FALLBACK_RATES, THB: 34.2 },
     now: () => now,
     log: () => {},
+    onSaved: () => onSaved?.(),
   });
 }
 
@@ -275,6 +291,70 @@ describe("runCheck", () => {
 
     await check(at(3), results);
     expect(mailsTo("a")).toHaveLength(1);
+  });
+
+  it("ผู้รับหลายคน → ส่งพร้อมกันไม่เกิน MAIL_CONCURRENCY และทุกคนได้ 1 ฉบับ", async () => {
+    const ids = ["u1", "u2", "u3", "u4", "u5", "u6", "u7"];
+    for (const id of ids) await addUser(id);
+    await check(at(0), [ok("gamerpower", []), ok("epic", [])]);
+
+    mailDelayMs = 25;
+    const report = await check(at(1), [ok("gamerpower", [item("For everyone")]), ok("epic", [])]);
+    expect(report.emailsSent).toBe(ids.length);
+    for (const id of ids) expect(mailsTo(id)).toHaveLength(1);
+    expect(peakSending).toBeGreaterThan(1);
+    expect(peakSending).toBeLessThanOrEqual(MAIL_CONCURRENCY);
+  });
+
+  it("ส่งถึงคนหนึ่งไม่สำเร็จ → คนอื่นยังได้เมล", async () => {
+    await addUser("bad");
+    await addUser("good");
+    await check(at(0), [ok("gamerpower", []), ok("epic", [])]);
+
+    const original = mailer.send;
+    mailer.send = async (message) => {
+      if (message.to.startsWith("bad@")) throw new Error("mailbox เต็ม");
+      return original(message);
+    };
+    try {
+      const report = await check(at(1), [ok("gamerpower", [item("New")]), ok("epic", [])]);
+      expect(report.emailsSent).toBe(1);
+      expect(report.emailsFailed).toBe(1);
+      expect(mailsTo("good")).toHaveLength(1);
+    } finally {
+      mailer.send = original;
+    }
+  });
+
+  it("onSaved ถูกเรียกหลังบันทึกข้อมูล ก่อนส่งเมล — และถ้ามัน throw ก็ยังส่งเมลต่อ", async () => {
+    await addUser("a");
+    await check(at(0), [ok("gamerpower", []), ok("epic", [])]);
+
+    let seen: { rows: number; mails: number } | undefined;
+    onSaved = async () => {
+      seen = { rows: (await db.select().from(schema.giveaways)).length, mails: sent.length };
+      throw new Error("revalidate ล่ม");
+    };
+    await check(at(1), [ok("gamerpower", [item("New")]), ok("epic", [])]);
+    expect(seen).toEqual({ rows: 1, mails: 0 });
+    expect(mailsTo("a")).toHaveLength(1);
+  });
+
+  it("ลบ session / verification ที่หมดอายุ — ที่ยังไม่หมดอายุอยู่ครบ", async () => {
+    await addUser("a");
+    const base = { userId: "a", createdAt: at(-48), updatedAt: at(-48) };
+    await db.insert(schema.session).values([
+      { ...base, id: "old", token: "t-old", expiresAt: at(-1) },
+      { ...base, id: "live", token: "t-live", expiresAt: at(24) },
+    ]);
+    await db.insert(schema.verification).values([
+      { id: "v-old", identifier: "x", value: "1", expiresAt: at(-1) },
+      { id: "v-live", identifier: "y", value: "2", expiresAt: at(24) },
+    ]);
+
+    await check(at(0), [ok("gamerpower", []), ok("epic", [])]);
+    expect((await db.select().from(schema.session)).map((s) => s.id)).toEqual(["live"]);
+    expect((await db.select().from(schema.verification)).map((v) => v.id)).toEqual(["v-live"]);
   });
 
   it("ของที่หมดไปก่อนส่งสำเร็จ → ไม่ส่งตอน retry", async () => {

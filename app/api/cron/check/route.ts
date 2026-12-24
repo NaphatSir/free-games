@@ -28,8 +28,9 @@ export async function GET(request: Request) {
     mailer: getMailer(),
     siteUrl: getSiteUrl(),
     rates: await getUsdRates(),
+    // หน้าแรกแสดงข้อมูลใหม่ทันทีที่บันทึกเสร็จ — ไม่รอส่งเมล (ส่งเมลช้าจนหมดเวลา หน้าเว็บก็ยังอัปเดต)
+    onSaved: () => revalidateTag(GIVEAWAYS_TAG, { expire: 0 }),
   });
-  revalidateTag(GIVEAWAYS_TAG, { expire: 0 }); // หน้าแรกแสดงข้อมูลใหม่ทันที
   console.log("[cron] รอบเช็กเสร็จ", JSON.stringify(report));
   return Response.json(report);
 }

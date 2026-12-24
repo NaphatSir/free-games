@@ -29,14 +29,29 @@ export interface Price {
   approx: boolean;
 }
 
-function parseWorth(worth: string | null): { source: CurrencyCode; amount: number } | null {
-  if (!worth) return null;
-  const match = worth.match(/^(\$|฿|THB)\s*([\d,]+(?:\.\d+)?)$/);
+interface ParsedWorth {
+  source: CurrencyCode;
+  amount: number;
+}
+
+/** ต้นทางมีแค่ USD (GamerPower: "$39.99") กับเงินบาท (Epic: "฿1,299.00" / "THB 342.00") */
+const WORTH_PATTERN = /^(\$|฿|THB)\s*([\d,]+(?:\.\d+)?)$/;
+
+/** null = รูปแบบที่ไม่รู้จัก — ราคา 0 ยังได้ค่ากลับมา (ให้ผู้เรียกแยก "ไม่มีราคา" กับ "อ่านไม่ออก" ได้) */
+function parseWorth(worth: string | null): ParsedWorth | null {
+  const match = worth?.match(WORTH_PATTERN);
   if (!match) return null;
-  const source: CurrencyCode = match[1] === "$" ? "USD" : "THB";
-  const amount = Number(match[2].replaceAll(",", ""));
-  if (!(amount > 0)) return null;
-  return { source, amount };
+  return { source: match[1] === "$" ? "USD" : "THB", amount: Number(match[2].replaceAll(",", "")) };
+}
+
+/** เฉพาะราคาที่อ่านออกและมากกว่า 0 */
+function parsePrice(worth: string | null): ParsedWorth | null {
+  const parsed = parseWorth(worth);
+  return parsed && parsed.amount > 0 ? parsed : null;
+}
+
+function convertAmount({ source, amount }: ParsedWorth, currency: CurrencyCode, rates: Rates): number {
+  return (amount / rates[source]) * rates[currency];
 }
 
 function formatAmount(amount: number, currency: CurrencyCode): string {
@@ -50,26 +65,21 @@ function formatAmount(amount: number, currency: CurrencyCode): string {
 
 /**
  * ราคาเดิมในสกุลที่เลือก: "$39.99" → { text: "฿1,368", approx: true }
- * ต้นทางมีแค่ USD (GamerPower) กับเงินบาท (Epic) — สกุลตรงกันอยู่แล้วหรือรูปแบบที่ไม่รู้จัก แสดงตามเดิม
+ * สกุลตรงกันอยู่แล้วหรือรูปแบบที่ไม่รู้จัก แสดงตามเดิม / ราคา 0 = ไม่มีราคา (null)
  */
 export function convertWorth(worth: string | null, currency: CurrencyCode, rates: Rates): Price | null {
   if (!worth) return null;
-  const match = worth.match(/^(\$|฿|THB)\s*([\d,]+(?:\.\d+)?)$/);
-  if (!match) return { text: worth, approx: false };
-
   const parsed = parseWorth(worth);
-  if (!parsed) return null;
+  if (!parsed) return { text: worth, approx: false };
+  if (!(parsed.amount > 0)) return null;
   if (parsed.source === currency) return { text: worth, approx: false };
-
-  const converted = (parsed.amount / rates[parsed.source]) * rates[currency];
-  return { text: formatAmount(converted, currency), approx: true };
+  return { text: formatAmount(convertAmount(parsed, currency, rates), currency), approx: true };
 }
 
 /** แปลงราคาเดิมเป็นตัวเลข USD เพื่อใช้เรียงลำดับราคาจากมากไปน้อย */
 export function worthInUsd(worth: string | null, rates: Rates): number | null {
-  const parsed = parseWorth(worth);
-  if (!parsed) return null;
-  return parsed.amount / rates[parsed.source];
+  const parsed = parsePrice(worth);
+  return parsed ? parsed.amount / rates[parsed.source] : null;
 }
 
 /** รวมมูลค่าราคาเดิมของหลายรายการในสกุลที่เลือก (คืน null ถ้าไม่มีราคาเลย) */
@@ -82,12 +92,12 @@ export function sumWorth(
   let approx = false;
 
   for (const worth of worths) {
-    const parsed = parseWorth(worth);
+    const parsed = parsePrice(worth);
     if (!parsed) continue;
     if (parsed.source === currency) {
       total += parsed.amount;
     } else {
-      total += (parsed.amount / rates[parsed.source]) * rates[currency];
+      total += convertAmount(parsed, currency, rates);
       approx = true;
     }
   }

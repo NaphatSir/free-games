@@ -19,13 +19,16 @@ export interface DigestInput {
   /** เรตสำหรับแปลงราคาเดิม (ในเมลเป็นเงินบาทเสมอ) */
   rates: Rates;
   siteUrl: string;
-  unsubscribeUrl: string;
+  /** token ยกเลิกรับเมลของผู้รับ (user_prefs.unsubscribeToken) */
+  unsubscribeToken: string;
 }
 
 export interface RenderedEmail {
   subject: string;
   html: string;
   text: string;
+  /** ให้ปุ่ม "ยกเลิกการสมัคร" ของ Gmail ใช้ได้ (one-click, RFC 8058 → POST /api/unsubscribe) */
+  headers: Record<string, string>;
 }
 
 function escapeHtml(value: string): string {
@@ -41,7 +44,7 @@ function safeUrl(url: string): string {
   return /^https?:\/\//i.test(url) ? url : "#";
 }
 
-export function renderDigest({ items, rates, siteUrl, unsubscribeUrl }: DigestInput): RenderedEmail {
+export function renderDigest({ items, rates, siteUrl, unsubscribeToken }: DigestInput): RenderedEmail {
   const first = items[0];
   const subject =
     items.length === 1
@@ -49,21 +52,31 @@ export function renderDigest({ items, rates, siteUrl, unsubscribeUrl }: DigestIn
       : `เกมฟรีใหม่ ${items.length} รายการ: ${first.title} และอื่น ๆ`;
 
   const settingsUrl = `${siteUrl}/settings`;
+  const tokenQuery = `token=${encodeURIComponent(unsubscribeToken)}`;
+  // ลิงก์ในเนื้อเมลพาไปหน้ายืนยันก่อน (กันโปรแกรมสแกนลิงก์กดยกเลิกให้เอง)
+  const unsubscribeUrl = `${siteUrl}/unsubscribe?${tokenQuery}`;
 
-  const lines = items.map((item) => {
-    const store = getStore(item.store)?.name ?? item.store;
-    const deadline = formatDeadline(item.endsAt, item.sources);
-    const price = convertWorth(item.worth, DEFAULT_CURRENCY, rates);
-    return [
-      `• ${item.title} (${store} / ${TYPE_LABELS[item.type as GiveawayType] ?? item.type})`,
+  // ข้อความที่ใช้ทั้งแบบข้อความล้วนและ HTML — คำนวณครั้งเดียวต่อชิ้น
+  const rows = items.map((item) => ({
+    item,
+    store: getStore(item.store)?.name ?? item.store,
+    typeLabel: TYPE_LABELS[item.type as GiveawayType] ?? item.type,
+    price: convertWorth(item.worth, DEFAULT_CURRENCY, rates),
+    deadline: formatDeadline(item.endsAt, item.sources),
+    guideUrl: `${siteUrl}/guide#${item.store}`,
+  }));
+
+  const lines = rows.map(({ item, store, typeLabel, price, deadline, guideUrl }) =>
+    [
+      `• ${item.title} (${store} / ${typeLabel})`,
       price ? `  ราคาเดิม ${price.approx ? "≈" : ""}${price.text}` : null,
       deadline ? `  รับได้ถึง ${deadline}` : null,
       `  ไปรับเกม: ${item.url}`,
-      `  วิธีรับ: ${siteUrl}/guide#${item.store}`,
+      `  วิธีรับ: ${guideUrl}`,
     ]
       .filter(Boolean)
-      .join("\n");
-  });
+      .join("\n"),
+  );
 
   const text = [
     "มีของแจกฟรีใหม่ตามร้านที่คุณเลือกไว้",
@@ -75,11 +88,8 @@ export function renderDigest({ items, rates, siteUrl, unsubscribeUrl }: DigestIn
     `ยกเลิกรับอีเมล: ${unsubscribeUrl}`,
   ].join("\n");
 
-  const cards = items
-    .map((item) => {
-      const store = getStore(item.store)?.name ?? item.store;
-      const deadline = formatDeadline(item.endsAt, item.sources);
-      const price = convertWorth(item.worth, DEFAULT_CURRENCY, rates);
+  const cards = rows
+    .map(({ item, store, typeLabel, price, deadline, guideUrl }) => {
       const image = item.image
         ? `<img src="${escapeHtml(safeUrl(item.image))}" alt="" width="560" style="display:block;width:100%;max-width:560px;border-radius:8px 8px 0 0" />`
         : "";
@@ -88,13 +98,13 @@ export function renderDigest({ items, rates, siteUrl, unsubscribeUrl }: DigestIn
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#18181b;border-radius:8px">
     <tr><td>${image}</td></tr>
     <tr><td style="padding:16px">
-      <div style="font-size:12px;color:#a1a1aa">${escapeHtml(store)} · ${escapeHtml(TYPE_LABELS[item.type as GiveawayType] ?? item.type)}</div>
+      <div style="font-size:12px;color:#a1a1aa">${escapeHtml(store)} · ${escapeHtml(typeLabel)}</div>
       <div style="font-size:18px;font-weight:bold;color:#fafafa;margin:4px 0 8px">${escapeHtml(item.title)}</div>
       ${price ? `<div style="font-size:14px;color:#a1a1aa">ราคาเดิม ${price.approx ? "≈" : ""}<s>${escapeHtml(price.text)}</s> → <b style="color:#4ade80">ฟรี</b></div>` : ""}
       ${deadline ? `<div style="font-size:14px;color:#fbbf24;margin-top:4px">รับได้ถึง ${escapeHtml(deadline)}</div>` : ""}
       <div style="margin-top:14px">
         <a href="${escapeHtml(safeUrl(item.url))}" style="display:inline-block;background:#22c55e;color:#052e16;font-weight:bold;text-decoration:none;padding:10px 18px;border-radius:6px">ไปรับเกม</a>
-        <a href="${escapeHtml(`${siteUrl}/guide#${item.store}`)}" style="display:inline-block;color:#a1a1aa;text-decoration:underline;padding:10px 12px">วิธีรับ</a>
+        <a href="${escapeHtml(guideUrl)}" style="display:inline-block;color:#a1a1aa;text-decoration:underline;padding:10px 12px">วิธีรับ</a>
       </div>
     </td></tr>
   </table>
@@ -118,5 +128,13 @@ export function renderDigest({ items, rates, siteUrl, unsubscribeUrl }: DigestIn
 </td></tr></table>
 </body></html>`;
 
-  return { subject, html, text };
+  return {
+    subject,
+    html,
+    text,
+    headers: {
+      "List-Unsubscribe": `<${siteUrl}/api/unsubscribe?${tokenQuery}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  };
 }

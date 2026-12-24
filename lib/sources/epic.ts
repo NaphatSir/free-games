@@ -78,8 +78,12 @@ export function normalizeEpic(data: unknown): SourceItem[] {
   if (!Array.isArray(elements)) throw new Error("Epic ตอบกลับในรูปแบบที่ไม่รู้จัก");
 
   const items: SourceItem[] = [];
-  for (const el of elements as EpicElement[]) {
-    if (!el?.id || !el.title) continue;
+  let malformed = 0;
+  for (const el of elements as (EpicElement | null)[]) {
+    if (!el?.id || typeof el.title !== "string" || !el.title) {
+      malformed++;
+      continue;
+    }
     const current = freeOffer(el.promotions?.promotionalOffers);
     const upcoming = current ? null : freeOffer(el.promotions?.upcomingPromotionalOffers);
     const offer = current ?? upcoming;
@@ -107,6 +111,8 @@ export function normalizeEpic(data: unknown): SourceItem[] {
       status: current ? "active" : "upcoming",
     });
   }
+  // อ่านไม่ได้เลยทั้งชุด = รูปแบบ API เปลี่ยน → ถือว่าดึงไม่สำเร็จ (ไม่ใช่ "ไม่มีของ")
+  if (malformed > 0 && malformed === elements.length) throw new Error("Epic ตอบกลับในรูปแบบที่ไม่รู้จัก");
   return items;
 }
 

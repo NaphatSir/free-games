@@ -78,6 +78,14 @@ export default function PrivacyPage() {
       </div>
 
       <section className="space-y-2 rounded-2xl border border-white/[0.08] bg-zinc-900/55 p-5">
+        <h2 className="text-base font-bold text-zinc-50">เก็บไว้ในเบราว์เซอร์ของคุณเท่านั้น</h2>
+        <p className="text-sm leading-relaxed text-zinc-300">
+          สกุลเงินที่เลือก เครื่องหมาย “รับแล้ว” บนการ์ดเกม และตัวเลือกซ่อนเกมที่รับแล้ว ถูกจำไว้ในเบราว์เซอร์เครื่องนี้
+          (localStorage) ไม่ถูกส่งมาที่เว็บ ใช้ได้โดยไม่ต้องเข้าสู่ระบบ และหายไปเมื่อล้างข้อมูลเว็บไซต์ของเบราว์เซอร์
+        </p>
+      </section>
+
+      <section className="space-y-2 rounded-2xl border border-white/[0.08] bg-zinc-900/55 p-5">
         <h2 className="text-base font-bold text-zinc-50">ใช้ข้อมูลทำอะไร</h2>
         <p className="text-sm leading-relaxed text-zinc-300">ใช้ส่งอีเมลแจ้งเตือนเกมฟรีตามที่คุณเลือกเท่านั้น</p>
       </section>

@@ -4,6 +4,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
+import { cache } from "react";
 import { db } from "@/lib/db";
 import { account, session, user, verification } from "@/lib/db/schema";
 import { createPrefsIfMissing } from "@/lib/prefs";
@@ -53,10 +54,13 @@ export interface CurrentUser {
   image: string | null;
 }
 
-/** ผู้ใช้ที่ login อยู่ (อ่าน cookie → ต้องเรียกใน <Suspense> หรือ Server Action) */
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+/**
+ * ผู้ใช้ที่ login อยู่ (อ่าน cookie → ต้องเรียกใน <Suspense> หรือ Server Action)
+ * จำผลไว้ตลอด 1 request (React.cache) — layout กับหน้าเรียกซ้ำได้โดยไม่ query session ซ้ำ
+ */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const result = await auth.api.getSession({ headers: await headers() });
   if (!result) return null;
   const { id, name, email, image } = result.user;
   return { id, name, email, image: image ?? null };
-}
+});

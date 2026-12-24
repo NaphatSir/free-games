@@ -15,12 +15,16 @@ export type GiveawayType = "game" | "loot";
 export interface Store {
   key: StoreKey;
   name: string;
+  /** ชื่อสั้น — ใช้ในข้อความสรุปและรูป Open Graph */
+  shortName: string;
   /** ตรงกับชื่อ platform ตัวหนึ่งใน platform string ของ GamerPower เช่น "Epic Games Store" */
   match: RegExp;
   /** สีป้ายร้าน (Tailwind class) */
   badge: string;
   /** จุดสีประจำร้าน (Tailwind class) */
   dot: string;
+  /** สีเดียวกับ dot แบบ hex — สำหรับที่ที่ใช้ Tailwind class ไม่ได้ (รูป Open Graph) */
+  color: string;
   /** โปรแกรมที่ใช้ลงเกม */
   client: string;
   signupUrl: string;
@@ -34,9 +38,11 @@ export const STORES: readonly Store[] = [
   {
     key: "steam",
     name: "Steam",
+    shortName: "Steam",
     match: /^steam$/i,
     badge: "bg-sky-950/85 text-sky-200 border border-sky-400/35",
     dot: "bg-sky-400",
+    color: "#38bdf8",
     client: "Steam",
     signupUrl: "https://store.steampowered.com/join",
     claimSteps: [
@@ -49,9 +55,11 @@ export const STORES: readonly Store[] = [
   {
     key: "epic",
     name: "Epic Games Store",
+    shortName: "Epic",
     match: /^epic games( store)?$/i,
     badge: "bg-zinc-900/85 text-zinc-100 border border-white/25",
     dot: "bg-zinc-200",
+    color: "#e4e4e7",
     client: "Epic Games Launcher",
     signupUrl: "https://store.epicgames.com/",
     claimSteps: [
@@ -63,9 +71,11 @@ export const STORES: readonly Store[] = [
   {
     key: "gog",
     name: "GOG",
+    shortName: "GOG",
     match: /^gog(\.com)?$/i,
     badge: "bg-purple-950/85 text-purple-200 border border-purple-400/35",
     dot: "bg-purple-400",
+    color: "#c084fc",
     client: "GOG Galaxy (หรือโหลดไฟล์ติดตั้งตรง)",
     signupUrl: "https://www.gog.com/",
     claimSteps: [
@@ -77,9 +87,11 @@ export const STORES: readonly Store[] = [
   {
     key: "itch",
     name: "itch.io",
+    shortName: "itch.io",
     match: /^itch\.?io$/i,
     badge: "bg-rose-950/85 text-rose-200 border border-rose-400/35",
     dot: "bg-rose-400",
+    color: "#fb7185",
     client: "itch app (หรือโหลดไฟล์ตรง)",
     signupUrl: "https://itch.io/register",
     claimSteps: [
@@ -91,9 +103,11 @@ export const STORES: readonly Store[] = [
   {
     key: "ubisoft",
     name: "Ubisoft Connect",
+    shortName: "Ubisoft",
     match: /^ubisoft( connect)?$|^uplay$/i,
     badge: "bg-blue-950/85 text-blue-200 border border-blue-400/35",
     dot: "bg-blue-400",
+    color: "#60a5fa",
     client: "Ubisoft Connect",
     signupUrl: "https://store.ubisoft.com/",
     claimSteps: [
@@ -105,9 +119,11 @@ export const STORES: readonly Store[] = [
   {
     key: "ea",
     name: "EA app",
+    shortName: "EA",
     match: /^(ea( app)?|ea origin|origin)$/i,
     badge: "bg-orange-950/85 text-orange-200 border border-orange-400/35",
     dot: "bg-orange-400",
+    color: "#fb923c",
     client: "EA app",
     signupUrl: "https://www.ea.com/",
     claimSteps: [
@@ -119,9 +135,11 @@ export const STORES: readonly Store[] = [
   {
     key: "battlenet",
     name: "Battle.net",
+    shortName: "Battle.net",
     match: /^battle\.?net$/i,
     badge: "bg-cyan-950/85 text-cyan-200 border border-cyan-400/35",
     dot: "bg-cyan-400",
+    color: "#22d3ee",
     client: "Battle.net",
     signupUrl: "https://battle.net/",
     claimSteps: [
@@ -133,6 +151,12 @@ export const STORES: readonly Store[] = [
 ];
 
 export const STORE_KEYS: readonly StoreKey[] = STORES.map((s) => s.key);
+
+/** จำนวนร้าน และรายชื่อร้านแบบ "Steam, Epic, … และ Battle.net" สำหรับข้อความแนะนำเว็บ */
+export const STORE_COUNT = STORES.length;
+export const STORE_LIST_TEXT = `${STORES.slice(0, -1)
+  .map((s) => s.shortName)
+  .join(", ")} และ ${STORES[STORES.length - 1].shortName}`;
 
 export const DEFAULT_STORES: StoreKey[] = ["steam", "epic"];
 export const DEFAULT_TYPES: GiveawayType[] = ["game"];

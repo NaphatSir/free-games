@@ -141,7 +141,7 @@ export const notifications = pgTable(
     giveawayId: integer("giveaway_id")
       .notNull()
       .references(() => giveaways.id, { onDelete: "cascade" }),
-    /** pending = จองไว้กำลังส่ง / sent = ส่งแล้ว */
+    /** pending = จองไว้กำลังส่ง / sent = ส่งแล้ว / skipped = ของหมดไปก่อนได้ส่ง */
     status: text("status").notNull(),
     claimedAt: timestamp("claimed_at", tz).notNull().defaultNow(),
     sentAt: timestamp("sent_at", tz),
